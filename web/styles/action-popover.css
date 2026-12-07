@@ -1,0 +1,17 @@
+/* Native top-layer actions stay visible outside the schedule scroll panes. */
+.action-popover {
+    position: fixed;
+    inset: 0 auto auto 0;
+    margin: 0;
+    padding: 4px;
+    border: 1px solid var(--line);
+    background: var(--md-bright, #fff);
+    color: inherit;
+    min-width: 108px;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+.action-popover:popover-open { display: grid; gap: 4px; }
+.action-popover:popover-open:not([data-positioned]) { visibility: hidden; }

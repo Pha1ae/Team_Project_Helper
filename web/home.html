@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>프로젝트</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+
+<body class="project-picker">
+  <main class="picker-content" id="projectHome" hidden>
+    <div class="picker-masthead">
+      <span class="picker-wordmark"><b class="tp-mark">TP</b><span>Team Project Helper</span></span>
+      <details class="task-menu picker-account" id="pickerAccount">
+        <summary id="pickerAccountToggle" aria-label="Account options"><span id="pickerAvatar" aria-hidden="true"></span></summary>
+        <div class="picker-account-panel">
+          <strong id="pickerMember"></strong>
+          <select id="pickerLanguage" class="language-select" aria-label="Language">
+            <option value="ko">한국어</option><option value="en">English</option>
+          </select>
+          <button type="button" class="picker-change" id="logout" data-i18n="로그아웃">로그아웃</button>
+          <button type="button" class="picker-change" id="logoutForget" data-i18n="브라우저 기억 해제 및 로그아웃">브라우저 기억 해제 및 로그아웃</button>
+        </div>
+      </details>
+    </div>
+
+    <header class="picker-heading">
+      <div>
+        <h1 data-i18n="내 프로젝트">내 프로젝트</h1>
+        <p id="pickerCount" class="muted"></p>
+      </div>
+      <div class="picker-actions">
+        <button type="button" class="secondary" id="createSample" hidden
+          data-i18n="예시 프로젝트 만들기">예시 프로젝트 만들기</button>
+        <button type="button" class="primary add-project-card" id="openProject" data-i18n="+ 새 프로젝트">+ 새 프로젝트</button>
+      </div>
+    </header>
+    <div class="picker-filters" role="group" aria-label="프로젝트">
+      <button type="button" data-filter="all" aria-pressed="true" data-i18n="전체">전체</button>
+      <button type="button" data-filter="active" aria-pressed="false" data-i18n="진행 중">진행 중</button>
+      <button type="button" data-filter="done" aria-pressed="false" data-i18n="완료">완료</button>
+    </div>
+    <section class="project-grid" id="projectList" aria-label="프로젝트" aria-busy="true"></section>
+    <p id="pickerFeedback" class="picker-feedback" role="status" aria-live="polite" hidden></p>
+  </main>
+
+  <dialog id="newProjectDialog" class="project-dialog" aria-labelledby="createTitle">
+    <form id="projectForm">
+      <div class="modalhead">
+        <h2 id="createTitle" data-i18n="새 프로젝트">새 프로젝트</h2>
+        <button type="button" class="plain" id="closeProjectDialog" aria-label="닫기">×</button>
+      </div>
+      <label class="field"><span data-i18n="프로젝트 이름">프로젝트 이름</span>
+        <input name="name" maxlength="80" required autofocus>
+      </label>
+      <label class="field"><span data-i18n="설명 (선택)">설명 (선택)</span>
+        <textarea name="description" maxlength="240" rows="3"></textarea>
+      </label>
+      <p id="projectFormError" class="error" role="alert" hidden></p>
+      <div class="modalfoot">
+        <button type="button" class="secondary" id="cancelProjectDialog" data-i18n="취소">취소</button>
+        <button type="submit" class="primary" id="createProject" data-i18n="프로젝트 추가">프로젝트 추가</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="/js/project-picker.js"></script>
+</body>
+
+</html>

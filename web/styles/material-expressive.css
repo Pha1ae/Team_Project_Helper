@@ -1,0 +1,14 @@
+/* Preserved Material 3 Expressive entry point, not loaded by the wireframe. */
+@import url("./shell.css");
+@import url("./components.css");
+@import url("./tasks-and-forms.css");
+@import url("./calendar.css");
+@import url("./dialogs.css");
+@import url("./responsive.css");
+@import url("./page-foundations.css");
+@import url("./theme.css");
+@import url("./page-layout.css");
+
+/* Keep the archived layout working with the current workspace markup. */
+#workspaceBody { display: contents; }
+.calendar-mobile-tools { display: none; }

@@ -1,0 +1,467 @@
+/* Diagnostic skin: native controls, square borders, no animation or visual masking. */
+:root {
+    color-scheme: light;
+    font: 14px/1.5 system-ui, 'Segoe UI', 'Malgun Gothic', sans-serif;
+    --ink: #171717;
+    --muted: #555;
+    --line: #808080;
+    --soft: #eee;
+    --error: #961e27;
+    background: #fff;
+    color: var(--ink);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; }
+main, section, aside, article { min-width: 0; }
+h1, h2, h3, p, small, strong, a, td { overflow-wrap: anywhere; }
+h1 { font-size: 1.8rem; }
+h2 { font-size: 1.22rem; }
+h3 { font-size: 1rem; }
+h1, h2, h3, p { margin: 0 0 8px; }
+a[href] { color: #17478a; text-decoration: none; }
+a[href]:hover { color: #0a2550; }
+.muted, small { color: var(--muted); }
+.error, .danger { color: var(--error); }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button, input:not([type=checkbox]), select, textarea, .task-menu summary {
+    min-height: 44px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: #fff;
+}
+button, summary { cursor: pointer; }
+button:hover:not(:disabled), summary:hover { background: var(--soft); }
+.primary { font-weight: 700; border: 2px solid var(--ink); }
+button:disabled { color: var(--muted); background: var(--soft); cursor: not-allowed; }
+button[aria-pressed="true"], #nav button[aria-current], .notes-list [aria-current] {
+    background: var(--soft);
+    border-color: var(--ink);
+    font-weight: 700;
+}
+:focus-visible { outline: 2px solid #17478a; outline-offset: 2px; }
+textarea { resize: vertical; min-height: 96px; }
+input[type=checkbox] { width: 18px; height: 18px; }
+
+.row, .toolbar, .panelhead, .account, .picker-controls, .picker-actions, .modalhead, .modalfoot,
+.picker-masthead, .picker-heading, .picker-filters, .line-filters, .task-tabs, .task-toolbar-controls,
+.column-head, .calendar-top, .calendar-controls, .calendar-options, .calendar-caption, .legend,
+.note-tools, .notes-list-bar, .project-badges, .assistant-prompts, .meeting-card-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.panelhead, .picker-heading, .picker-masthead, .toolbar, .column-head, .calendar-top, .notes-list-bar,
+.modalhead, .calendar-caption, .meeting-card-title { justify-content: space-between; }
+.field { display: grid; gap: 4px; margin: 12px 0; font-weight: 600; }
+.field > :is(input:not([type=checkbox]), select, textarea), button.stretch { width: 100%; }
+.formrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.figma-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.login-page { display: grid; justify-items: center; align-items: start; padding: clamp(16px, 8svh, 76px) 16px 16px; }
+.login-card { width: min(100%, 500px); padding: 18px; border: 1px solid var(--line); }
+.login-language { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.language-select { border-color: transparent; background: transparent; }
+.login-wordmark, .sidebar-wordmark, .picker-wordmark, .active-member, .side-user, .task-owner {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.tp-mark, .member-avatar, .task-avatar {
+    padding: 3px 6px;
+    border: 1px solid var(--line);
+    overflow-wrap: normal;
+}
+.login-wordmark { margin-bottom: 16px; }
+.login-card h1 { margin-bottom: 16px; }
+.login-help { margin: 16px 0 0; color: var(--muted); }
+.login-help.error { color: var(--error); }
+#codeForm .field { margin-bottom: 2px; }
+#resendCode { display: block; margin-inline-start: auto; min-height: 36px; padding: 4px 0 4px 8px; border: 0; background: transparent; color: var(--muted); font-size: .85rem; }
+#resendCode:disabled { opacity: .6; }
+.remember-choice { min-height: 44px; margin-bottom: 8px; }
+
+.picker-content { width: min(100%, 1240px); margin-inline: auto; padding: 16px; }
+.picker-masthead, .picker-heading { border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 16px; }
+.picker-filters, .line-filters, .toolbar { margin-bottom: 12px; }
+.project-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.project-tile { position: relative; display: grid; min-width: 0; }
+.project-card { display: flex; flex-direction: column; gap: 8px; color: var(--ink); border: 1px solid var(--line); padding: 12px; min-width: 0; min-height: 174px; }
+.project-tile > a.project-card { color: var(--ink); text-decoration: none; }
+.project-tile > a.project-card:hover { background: #f8f8f8; }
+.project-card h2, .project-card .project-badges { padding-inline-end: 36px; }
+.project-badges { min-height: 32px; align-items: center; }
+.project-tile > .project-card-menu { position: absolute; inset: 8px 8px auto auto; }
+.project-meta { margin-top: auto; border-top: 1px solid var(--line); padding-top: 8px; }
+.project-meta-line { display: flex; justify-content: space-between; gap: 5px; }
+.project-meta progress, .progress-placeholder { display: block; height: 8px; margin: 5px 0 7px; }
+.progress-placeholder { background: var(--soft); }
+.project-roster { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.5em; }
+.project-status, .tag { display: inline-block; width: fit-content; padding: 2px 5px; border: 1px solid var(--line); font-size: .84rem; }
+.sample-badge { font-weight: 700; background: var(--soft); }
+.tag.bad { color: var(--error); }
+progress { width: 100%; accent-color: #333; }
+.picker-feedback { margin-block: 12px; }
+
+html:has(.workspace-page) { overflow: hidden; }
+.workspace-page {
+    --pane-gap: clamp(8px, 1.7dvh, 18px);
+    --pane-pad: clamp(10px, 2.15dvh, 23px);
+    position: fixed;
+    inset: 0;
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+}
+.sidebar { align-self: start; position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; overflow-y: auto; padding: 12px; border-inline-end: 1px solid var(--line); }
+.workspace-heading, .sidefoot { padding-block: 10px; margin-top: 10px; border-top: 1px solid var(--line); }
+.workspace-heading h2 { word-break: keep-all; overflow-wrap: anywhere; margin: 0; }
+.sidefoot { margin-top: auto; }
+.side-user-info { display: grid; min-width: 0; }
+#apiStatus { color: var(--muted); font-size: .8rem; }
+.project-back { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; }
+#nav { display: grid; gap: 4px; }
+#nav button { display: flex; align-items: center; gap: 6px; text-align: start; }
+.nav-icon svg { width: 19px; height: 19px; display: block; fill: none; stroke: currentColor; stroke-width: 1.75; }
+/* The header stays put. Only the right viewport, or panels inside it, can scroll. */
+.workspace-page main {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+    padding: 16px;
+}
+#workspaceBody {
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+.workspace-page main > header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+#currentMember { overflow-wrap: anywhere; }
+.connection { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 26px; }
+.connection-dot { width: 10px; height: 10px; border: 2px solid currentColor; border-radius: 50%; color: var(--muted); }
+.connection[data-state="online"] .connection-dot { background: #276944; color: #276944; }
+.connection[data-state="offline"] .connection-dot { color: var(--error); border-style: dashed; }
+.panel, .schedule-detail, .notes-list, .note-reader, .column, .task, .draft, .notice { border: 1px solid var(--line); padding: 12px; }
+.panel, .draft, .notice { margin-bottom: 12px; }
+.entry { border-top: 1px solid var(--line); padding: 8px 0; }
+.student-result { border-top: 1px solid var(--line); }
+.student-result[open] summary { font-weight: 700; }
+.student-result summary { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); align-items: center; gap: 6px; min-height: 42px; padding: 3px 4px; list-style: none; }
+.student-result summary::-webkit-details-marker { display: none; }
+.student-name { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.student-name::before { content: "›"; }
+.student-result[open] .student-name::before { content: "⌄"; }
+.student-stat { display: grid; justify-items: end; min-width: 0; text-align: end; }
+.student-stat small { font-size: .78rem; font-weight: 400; }
+.student-stat b { font-variant-numeric: tabular-nums; }
+.assistant-mark { display: none; }
+#assistantInput { width: 100%; }
+.chat-turn { border: 1px solid var(--line); padding: 8px; margin-block: 6px; }
+.chat-turn p, .note-copy p { white-space: pre-wrap; }
+.upcoming-panel, .overview-panel { padding-block: 8px; }
+:is(.upcoming-panel, .overview-panel) .panelhead h2 { margin: 0; }
+.upcoming-panel .deadline-entry { margin-top: 6px; padding-block: 6px; }
+.deadline-title h3 { margin-bottom: 2px; }
+.task-count { margin: 4px 0; }
+.task-count strong { font-size: 2rem; line-height: 1.15; }
+.task-progress { display: block; height: 8px; margin-bottom: 6px; }
+.deadline-title { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+.deadline-title .tag { flex: 0 0 auto; }
+.due-counts { color: var(--muted); margin: 0; }
+.featured-meeting { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 12px; }
+.meeting-date { display: grid; align-content: start; text-align: center; border-inline-end: 1px solid var(--line); padding-inline-end: 8px; }
+.meeting-date strong { font-size: 1.45rem; }
+.home-resource-link { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) auto; width: 100%; align-items: center; gap: 8px; text-align: start; }
+.recent-resource-title { display: grid; }
+.recent-resource-author { max-width: 14ch; text-align: end; }
+.assistant-composer-row { justify-content: flex-end; }
+.assistant-loading { margin-inline-end: auto; }
+.assistant-foot { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 7px; }
+
+.kanban { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.column { background: #fafafa; }
+.task { padding: 0; margin-top: 8px; }
+.task-open { display: grid; gap: 5px; border: 0; width: 100%; text-align: start; }
+.task-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.task-menu { position: relative; }
+.task-menu summary { list-style: none; text-align: center; min-width: 44px; }
+.task-menu summary::-webkit-details-marker { display: none; }
+.task-menu > div { position: absolute; z-index: 2; inset-inline-end: 0; top: 100%; min-width: 108px; padding: 4px; border: 1px solid var(--line); background: #fff; }
+.task-menu button { display: block; width: 100%; margin-top: 4px; }
+
+.schedule-layout, .notes-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(220px, 1fr); gap: 12px; align-items: start; }
+.schedule-aside { display: grid; gap: 12px; }
+.schedule-calendar { min-width: 0; --calendar-day: 57px; --calendar-slot-height: 24px; }
+.calendar-period h2 { margin: 0; }
+.calendar-mobile-tools { display: none; }
+.calendar-options { margin: 7px 0; }
+.calendar-arrows { display: inline-flex; align-items: stretch; border: 1px solid var(--line); }
+.calendar-arrows > :is(button, select) { min-height: 36px; border: 0; padding-block: 2px; }
+.calendar-arrows button { font-size: 1.25rem; }
+.calendar-arrows select { text-align: center; }
+.aside-heading { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.calendar-wrap, .template-grid { overflow-x: auto; }
+.calendar, .template-grid { display: grid; gap: 2px; }
+.template-grid { grid-template-columns: 40px repeat(7, minmax(98px, 1fr)); }
+.calendar {
+    grid-template-columns: 40px repeat(7, minmax(var(--calendar-day), 1fr));
+    grid-template-rows: auto repeat(var(--calendar-hours), minmax(var(--calendar-slot-height), 1fr));
+    min-width: calc(54px + 7 * var(--calendar-day));
+}
+.split-slot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
+.calhead, .hour { text-align: center; font-size: .8rem; align-content: center; }
+.calhead b { display: block; }
+.schedule-calendar .slot {
+    width: 100%; height: 100%; min-height: 0; max-height: none;
+    min-width: 0; padding: 0; font-size: .78rem; line-height: 1; border-width: 1px;
+}
+.template-grid label { display: grid; place-items: center; min-height: 48px; border: 1px solid var(--line); }
+.template-grid label:has(input:checked), .slot.free { background: #dedede; }
+.slot.group-free, .legend .group-free { background: #ababab; }
+.schedule-calendar .slot.override, .legend .override { border: 2px dashed #444; }
+.legend i { display: inline-block; width: 14px; height: 14px; margin-inline-end: 4px; border: 1px solid var(--line); vertical-align: middle; }
+.legend .free { background: #dedede; }
+.availability-tone[data-level="0"] { --availability: #fff; }
+.availability-tone[data-level="1"] { --availability: #e7e7e7; }
+.availability-tone[data-level="2"] { --availability: #d2d2d2; }
+.availability-tone[data-level="3"] { --availability: #bcbcbc; }
+.availability-tone[data-level="4"] { --availability: #969696; }
+:is(.slot, i).availability-tone { background: var(--availability); }
+.slot:focus-visible { outline-offset: -3px; }
+.book-first, .meeting-details { display: grid; gap: 6px; }
+.meeting-details dd { margin: 0; }
+
+.files-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
+.files-toolbar > * { min-width: 0; }
+#fileKind { max-width: 135px; }
+.file-table-wrap, .notes-list, .note-reader { min-width: 0; }
+.file-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.file-table :is(th, td) { padding: 8px 5px; border: 0; border-block-end: 1px solid var(--line); text-align: start; vertical-align: middle; }
+.file-name-col { width: 50%; }
+.file-type-col { width: 11%; }
+/* The uploader gets the remaining space after the fixed action column. */
+.file-date-col { width: 14%; }
+.file-table time { white-space: nowrap; }
+.file-actions-col { width: 42px; }
+.resource-label { display: grid; grid-template-columns: 2.25em minmax(0, 1fr); align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.resource-name { min-width: 0; }
+.resource-name a { font-weight: 700; }
+.resource-label small { display: block; }
+.resource-glyph { font-size: .8em; font-weight: 700; text-align: center; }
+.file-menu summary, .project-card-menu summary, .note-menu summary { width: 32px; min-width: 32px; min-height: 32px; padding: 4px; }
+.notes-layout { grid-template-columns: minmax(190px, 1fr) minmax(0, 2fr); }
+.notes-list ul { list-style: none; padding: 0; margin: 0; }
+.notes-list li { margin-top: 5px; }
+.notes-list li button { display: grid; width: 100%; text-align: start; }
+.note-meta { font-weight: 400; color: var(--muted); }
+.note-reader-heading { display: flex; justify-content: space-between; align-items: start; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.note-title { flex: 1 1 12rem; min-width: 0; }
+.note-title h2 { font-size: clamp(1.35rem, 2.5vw, 1.85rem); margin: 0; }
+.note-byline { color: var(--muted); font-size: .85rem; margin: 4px 0 0; }
+.note-copy { line-height: 1.75; overflow-wrap: anywhere; }
+.note-copy :is(p, h3, details) { max-width: 68ch; }
+.note-section { margin-bottom: 14px; }
+.notes-back { display: none; }
+
+.modalfoot { justify-content: flex-end; padding-top: 10px; }
+dialog { width: min(96vw, 680px); max-height: 90dvh; border: 1px solid var(--line); border-radius: 0; overflow: auto; padding: 12px; }
+dialog::backdrop { background: rgb(0 0 0 / 30%); }
+#toast { display: none; position: fixed; inset: auto 10px 10px auto; max-width: calc(100% - 20px); z-index: 10; padding: 8px; background: #fff; border: 1px solid var(--line); }
+#toast.show { display: block; }
+
+/* The dashboard fills the viewport; its columns split that height independently. */
+.workspace-page[data-page="home"] #workspaceBody {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 43fr) minmax(0, 57fr);
+    gap: var(--pane-gap);
+    overflow: clip;
+}
+.workspace-page[data-page="home"] #content { display: contents; }
+.home-left {
+    grid-area: 1 / 1 / 3;
+    display: grid;
+    grid-template-rows: minmax(0, 32fr) minmax(0, 40fr) minmax(0, 28fr);
+    gap: var(--pane-gap);
+    min-height: 0;
+}
+.overview-panel { grid-area: 1 / 2; }
+#assistantMount { grid-area: 2 / 2; }
+.workspace-page[data-page="home"] .panel {
+    min-height: 0;
+    margin: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+@media (max-width: 900px) {
+    .workspace-page[data-page="home"] #workspaceBody {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 17fr) minmax(0, 19fr) minmax(0, 13fr) minmax(0, 21fr) minmax(0, 30fr);
+        gap: 6px;
+    }
+    .home-left { display: contents; }
+    .upcoming-panel { grid-area: 1 / 1; }
+    .home-meetings { grid-area: 2 / 1; }
+    .home-resources { grid-area: 3 / 1; }
+    .overview-panel { grid-area: 4 / 1; }
+    #assistantMount { grid-area: 5 / 1; }
+    .workspace-page[data-page="home"] .panel { padding: 6px 8px; }
+}
+@media (max-width: 1000px) {
+    .project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .schedule-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+    .workspace-page { grid-template-columns: 145px minmax(0, 1fr); }
+    .kanban { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 699px) {
+    .notes-layout { grid-template-columns: minmax(0, 1fr); }
+    .note-reader, .notes-detail-active .notes-list { display: none; }
+    .notes-detail-active .note-reader, .notes-back { display: block; }
+}
+@media (max-width: 599px) {
+    .project-grid, .formrow { grid-template-columns: minmax(0, 1fr); }
+    .workspace-page { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .workspace-page main { padding: 10px 10px calc(88px + env(safe-area-inset-bottom)); }
+    .sidebar { position: static; height: auto; max-height: none; border-inline-end: 0; border-bottom: 1px solid var(--line); }
+    .sidebar-wordmark, .sidefoot { display: none; }
+    .sidebar { padding: 5px 10px; }
+    .workspace-heading { display: flex; align-items: center; gap: 8px; border: 0; margin: 0; padding: 0; }
+    .workspace-heading h2 { font-size: 1rem; }
+    .workspace-heading .project-back { flex: 0 0 auto; min-height: 36px; }
+    .workspace-page main > header { align-items: center; gap: 4px; padding-bottom: 5px; margin-bottom: 7px; }
+    .workspace-page main > header h1 { font-size: 1.38rem; margin: 0; }
+    .workspace-page main > header .account { flex-wrap: nowrap; gap: 4px; }
+    #currentMember { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .calendar-wide-tools { display: none; }
+    .calendar-mobile-tools { display: block; }
+    .calendar-mobile-tools { min-height: 36px; padding: 5px 7px; }
+    .schedule-calendar .calendar-period { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 7px; }
+    .schedule-calendar .calendar-period h2 { font-size: 1rem; }
+    .schedule-calendar :is(.calendar-top, .calendar-options, .calendar-controls, .legend, .calendar-caption) { gap: 4px 7px; }
+    .schedule-calendar .legend { font-size: .82rem; }
+    .schedule-calendar .calendar-options { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+    #calendarMode { width: 100%; }
+    #nav { position: fixed; inset: auto 0 0; z-index: 5; padding: 3px 3px max(3px, env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
+    #nav button { flex-direction: column; text-align: center; padding: 3px; min-height: 66px; font-size: .76rem; overflow-wrap: anywhere; }
+    .file-table :is(th, td) { padding-inline: 3px; font-size: .8rem; }
+    .files-toolbar { gap: 4px; }
+    .files-toolbar > :is(select, button) { max-width: 33vw; padding-inline: 4px; font-size: .82rem; }
+    .resource-label { grid-template-columns: 1.5em minmax(0, 1fr); gap: 3px; }
+    .file-actions-col { width: 38px; }
+    #toast { bottom: calc(83px + env(safe-area-inset-bottom)); }
+}
+
+
+.picker-account > summary { display: grid; place-items: center; width: 44px; font-weight: 700; }
+.picker-account > .picker-account-panel { width: min(240px, 82vw); padding: 8px; }
+.picker-account-panel > strong { display: block; padding: 4px 2px; overflow-wrap: anywhere; }
+.picker-account-panel > :is(select, button) { width: 100%; text-align: start; }
+
+/* Each page receives the same remaining viewport height. Headers and toolbars don't scroll. */
+@media (min-height: 440px) {
+    .workspace-page:is([data-page="notes"], [data-page="files"], [data-page="schedule"]) #workspaceBody {
+        overflow: clip;
+    }
+    .workspace-page:is([data-page="notes"], [data-page="files"], [data-page="schedule"]) #content {
+        height: 100%; min-height: 0;
+    }
+    .workspace-page[data-page="files"] #content {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+    .file-table-wrap {
+        overflow: auto;
+        overscroll-behavior: contain;
+        border: 1px solid var(--line);
+        padding: 0 var(--pane-pad);
+    }
+    .file-table th { position: sticky; top: 0; z-index: 1; background: #fff; }
+    .file-table td { padding-block: clamp(8px, 1.6dvh, 17px); }
+    .notes-layout, .schedule-layout { height: 100%; align-items: stretch; }
+    .notes-list, .note-reader, .schedule-detail {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        padding: var(--pane-pad);
+    }
+    .notes-list-bar, .note-reader-heading, .schedule-detail h2 { flex: 0 0 auto; }
+    .notes-list ul, .note-copy, .schedule-detail-body {
+        min-height: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+        padding-inline-end: 4px;
+        scrollbar-gutter: stable;
+        flex: 1 1 auto;
+    }
+    .notes-list li + li, .schedule-detail-body .entry + .entry { margin-block-start: clamp(5px, 1.1dvh, 12px); }
+    .schedule-layout, .schedule-aside { gap: var(--pane-gap); }
+    .schedule-aside { grid-template-rows: minmax(0, .9fr) minmax(0, 1.1fr); min-height: 0; }
+    .schedule-calendar {
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr) auto;
+        gap: clamp(4px, 1dvh, 9px);
+        padding: var(--pane-pad);
+        min-height: 0;
+        margin: 0;
+    }
+    .schedule-calendar :is(.calendar-controls, .calendar-options) { margin-bottom: 0; }
+    .schedule-calendar .calendar-options { margin-top: 0; }
+    .schedule-calendar .calendar-wrap { overflow: auto; overscroll-behavior: contain; }
+    .schedule-calendar .calendar {
+        height: 100%;
+        min-height: calc(36px + var(--calendar-hours) * (var(--calendar-slot-height) + 2px));
+    }
+    @media (max-width: 1000px) {
+        .schedule-layout { grid-template-rows: minmax(0, 3fr) minmax(0, 1fr); }
+        .schedule-aside { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+        .schedule-calendar { --calendar-slot-height: 18px; }
+    }
+    @media (max-width: 699px) {
+        .notes-layout:not(.notes-detail-active) .note-reader, .notes-detail-active .notes-list { display: none; }
+        .notes-detail-active .note-reader { display: flex; }
+    }
+    @media (max-width: 599px) {
+        .schedule-layout { grid-template-rows: minmax(0, 1fr) minmax(92px, .3fr); }
+        .schedule-aside .schedule-detail { padding: 7px; }
+        .schedule-aside h2 { font-size: 1rem; margin-bottom: 4px; }
+        .schedule-calendar :is(button:not(.slot), select) { min-height: 36px; padding: 3px 5px; }
+        .schedule-calendar .slot { height: 100%; }
+    }
+}
+@media (min-width: 901px) and (min-height: 460px) {
+    .workspace-page[data-page="tasks"] #workspaceBody { overflow: clip; }
+    .workspace-page[data-page="tasks"] #content {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        height: 100%;
+        min-height: 0;
+    }
+    .kanban { gap: var(--pane-gap); min-height: 0; align-items: stretch; }
+    .column { min-height: 0; padding: var(--pane-pad); display: grid; grid-template-rows: auto minmax(0, 1fr); }
+    .column-items { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 3px; scrollbar-gutter: stable; }
+    .column-items .task + .task { margin-top: clamp(7px, 1.3dvh, 15px); }
+}
+@media (min-width: 1001px) and (max-height: 700px) and (pointer: fine) {
+    .schedule-calendar { --calendar-slot-height: 18px; padding: 9px; }
+    .schedule-calendar :is(.calendar-options, .calendar-controls, .calendar-top) { gap: 4px; }
+    .calendar-period { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 7px; }
+    .calendar-period h2 { font-size: 1rem; }
+    .schedule-calendar :is(button:not(.slot), select) { min-height: 30px; padding: 2px 6px; font-size: .84rem; }
+    .schedule-calendar .calendar-arrows button { font-size: 1rem; }
+}
+@media (max-width: 599px), (pointer: coarse) {
+    .schedule-calendar { --calendar-day: 90px; --calendar-slot-height: 44px; }
+}
