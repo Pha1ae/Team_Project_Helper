@@ -118,21 +118,21 @@ class ProjectStore:
         return self.uploads / entry['id']
 
     def commit(self, state, change):
-        if change is None:
-            self.write(state)
-            return
-
-        target = self.uploads / change.file_id
-        if change.content is None:
-            # Never remove a file still referenced by the persisted project.
-            self.write(state)
-            self._remove_upload(target)
-            return
-
+        changes = change if isinstance(change, list) else [change] if change is not None else []
+        written = []
         try:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(change.content)
+            for item in changes:
+                if item.content is not None:
+                    target = self.uploads / item.file_id
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    with target.open('xb') as stream:
+                        written.append(target)
+                        stream.write(item.content)
             self.write(state)
         except Exception:
-            self._remove_upload(target)
+            for target in written:
+                self._remove_upload(target)
             raise
+        for item in changes:
+            if item.content is None:
+                self._remove_upload(self.uploads / item.file_id)

@@ -10,7 +10,7 @@ def empty_project():
     return {
         "revision": 0,
         "members": [],
-        "schedule_interval": 30,
+        "schedule_interval": 15,
         "tasks": [],
         "templates": {},
         "overrides": {},

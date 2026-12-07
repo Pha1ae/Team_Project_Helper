@@ -3,7 +3,7 @@ import { tr } from '../i18n.js';
 import { E, homeCardHeader, btn, blank } from '../core/ui.js';
 import { delta, submissionState } from './task-metrics.js';
 import { thisWeekMeetings } from './meetings.js';
-import { data, view } from '../core/state.js';
+import { data, view, memberName } from '../core/state.js';
 
 function dDay(task) {
   if (!task.due) return tr('마감일 미정');
@@ -21,7 +21,7 @@ function personalTasks() {
   const dueTone = t.due ? (t.due < view.today ? 'bad' : delta(t.due) <= 3 ? 'warn' : '') : '';
   return `<article class="deadline-entry">
       <div class="deadline-title"><h3>${E(t.name)}</h3><span class="tag ${dueTone}">${E(dDay(t))}</span></div>
-      <div class="deadline-meta">${t.due ? `<time datetime="${E(t.due)}">${E(t.due)}</time>` : ''}<span>${E(tr(t.person))}</span></div>
+      <div class="deadline-meta">${t.due ? `<time datetime="${E(t.due)}">${E(t.due)}</time>` : ''}<span>${E(memberName(t.person))}</span></div>
     </article>
     <p class="due-counts">${tr('남은 업무')} <strong>${tasks.length}</strong> · ${tr('마감일이 정해진 업무')} <strong>${withDue}</strong></p>`;
 }
@@ -43,9 +43,9 @@ function studentOverview(tasks) {
     const done = mine.filter((t) => t.status === '완료');
     const onTime = done.filter((t) => submissionState(t) === 'on-time').length;
     const late = done.filter((t) => submissionState(t) === 'late').length;
-    return `<details class="student-result">
+    return `<details class="student-result" data-member="${E(member)}">
       <summary class="student-grid">
-        <span class="student-name"><span class="task-avatar" aria-hidden="true">${E(tr(member).split(/\s+/).at(-1).slice(0, 1))}</span><strong>${E(tr(member))}</strong></span>
+        <span class="student-name"><span class="task-avatar" aria-hidden="true">${E(memberName(member).split(/\s+/).at(-1).slice(0, 1))}</span><strong>${E(memberName(member))}</strong></span>
         ${studentStat(studentColumns[0], `${done.length}/${mine.length}`)}
         ${studentStat(studentColumns[1], onTime)}
         ${studentStat(studentColumns[2], late)}
@@ -86,7 +86,7 @@ export function home() {
         ${homeCardHeader(tr('최근 공유 자료'))}
         <div class="home-card-content" data-scroll-area="home-resources">
           ${latest ? `<button type="button" class="home-resource-link" data-act="go" data-id="files">
-            <span class="recent-resource-title"><strong>${E(latest.title)}</strong><small>${E(resourceType(latest))}</small></span><small class="recent-resource-author">${E(tr(latest.author))}</small><span class="recent-resource-arrow" aria-hidden="true">›</span>
+            <span class="recent-resource-title"><strong>${E(latest.title)}</strong><small>${E(resourceType(latest))}</small></span><small class="recent-resource-author">${E(memberName(latest.author))}</small><span class="recent-resource-arrow" aria-hidden="true">›</span>
           </button>` : blank(tr('검색 결과 또는 등록된 자료가 없습니다.'))}
         </div>
       </section>

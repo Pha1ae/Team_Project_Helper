@@ -2,11 +2,9 @@ import { tr } from '../i18n.js';
 import { $, E, opt } from './ui.js';
 
 let saveModal = null;
-let modalEpoch = 0;
 let busy = false;
 
-function openModal(title, html, save, label = tr('저장'), { variant = '', headerActions = '' } = {}) {
-  modalEpoch++;
+function openModal(title, html, save, label = tr('저장'), { variant = '', headerActions = '', titleIcon = '' } = {}) {
   const modal = $('#modal');
   modal.dataset.variant = variant;
   const actions = $('#modalHeaderActions');
@@ -14,6 +12,10 @@ function openModal(title, html, save, label = tr('저장'), { variant = '', head
   actions.hidden = !headerActions;
   const heading = $('#modalTitle');
   heading.textContent = title;
+  if (titleIcon) heading.insertAdjacentHTML('afterbegin', titleIcon);
+  const status = $('#modalFooterStatus');
+  status.hidden = true;
+  status.textContent = '';
   heading.title = variant === 'task' ? title : '';
   $('#modalBody').innerHTML = html;
   $('#modalError').textContent = '';
@@ -24,7 +26,6 @@ function openModal(title, html, save, label = tr('저장'), { variant = '', head
   $('#modalContent').scrollTop = 0;
 }
 function closeModal() {
-  modalEpoch++;
   $('#modal').close();
   saveModal = null;
 }
@@ -34,7 +35,7 @@ const val = (id) => $('#' + id).value,
     `<input id="${id}" type="${type}" value="${E(v)}" ${required ? 'required' : ''}>`,
   area = (id, v = '', required = false) =>
     `<textarea id="${id}" ${required ? 'required' : ''}>${E(v)}</textarea>`;
-const select = (id, values, v) => `<select id="${id}">${opt(values, v)}</select>`;
+const select = (id, values, v, label) => `<select id="${id}">${opt(values, v, label)}</select>`;
 function readFile(file, limit) {
   return new Promise((resolve, reject) => {
     if (!file || file.size > limit || file.size === 0)
@@ -45,22 +46,7 @@ function readFile(file, limit) {
     r.readAsDataURL(file);
   });
 }
-async function aiButton(b, fn) {
-  const old = b.textContent,
-    epoch = modalEpoch;
-  b.disabled = true;
-  b.textContent = tr('AI 처리 중…');
-  $('#modalError').textContent = '';
-  try {
-    await fn(() => epoch === modalEpoch && $('#modal').open);
-  } catch (e) {
-    if (epoch === modalEpoch) $('#modalError').textContent = tr(e.message);
-  } finally {
-    b.disabled = false;
-    b.textContent = old;
-  }
-}
-export { openModal, closeModal, val, field, input, area, select, readFile, aiButton };
+export { openModal, closeModal, val, field, input, area, select, readFile };
 
 export function bindModal() {
   $('#cancelModal').onclick = $('#closeModal').onclick = closeModal;
@@ -71,7 +57,7 @@ export function bindModal() {
 
   $('#modalForm').onsubmit = async (event) => {
     event.preventDefault();
-    if (!saveModal || busy) return;
+    if (!saveModal || busy || $('#modalSubmit').disabled) return;
     busy = true;
     const buttons = [$('#modalSubmit'), $('#cancelModal'), $('#closeModal')];
     buttons.forEach((button) => {
@@ -79,8 +65,7 @@ export function bindModal() {
     });
     $('#modalError').textContent = '';
     try {
-      await saveModal();
-      closeModal();
+      if (await saveModal() !== false) closeModal();
     } catch (error) {
       $('#modalError').textContent = tr(error.message);
     } finally {

@@ -64,6 +64,7 @@
                         <strong id="workspaceEmail"></strong>
                         <small id="apiStatus" data-i18n="서버 연결 중">서버 연결 중</small>
                     </div>
+                    <div class="account-menu-section"><button type="button" id="editProfile" data-i18n="프로필 수정">프로필 수정</button></div>
                     <div id="accountLanguages" class="account-menu-section" role="group"></div>
                     <div class="account-menu-section">
                       <button type="button" id="logout" data-i18n="로그아웃">로그아웃</button>
@@ -74,10 +75,6 @@
                         </span>
                       </button>
                     </div>
-                    <div class="workspace-account-project" id="workspaceAccountProject" hidden>
-                        <small data-i18n="프로젝트 작업">프로젝트 작업</small>
-                    </div>
-                    <button type="button" id="inviteMember" hidden data-i18n="팀원 초대">팀원 초대</button>
                 </div>
             </div>
         </div>
@@ -90,6 +87,7 @@
                 <span class="workspace-path-separator" aria-hidden="true">/</span>
                 <h1 id="heading">프로젝트 홈</h1>
             </div>
+            <button type="button" id="inviteMember" class="button-tonal" hidden><span data-i18n="팀원 초대">팀원 초대</span></button>
             <span id="sync" class="connection" data-state="connecting" role="status"><span class="connection-dot" aria-hidden="true"></span><span class="figma-visually-hidden" id="syncLabel" data-i18n="연결 중">연결 중</span></span>
         </header>
         <div id="workspaceBody">
@@ -112,7 +110,7 @@
                 <div id="modalBody"></div>
                 <p class="error" id="modalError" role="alert"></p>
             </div>
-            <div class="modalfoot"><button type="button" id="cancelModal"
+            <div class="modalfoot"><span id="modalFooterStatus" class="muted" role="status" hidden></span><button type="button" id="cancelModal"
                     data-i18n="취소">취소</button><button class="primary" id="modalSubmit" type="submit"
                     data-i18n="저장">저장</button></div>
         </form>

@@ -1,14 +1,14 @@
 import { actionMenu, dangerMenuItem, menuItem, closeActionPopover } from '../core/action-popover.js';
 import { tr } from '../i18n.js';
-import { E, btn, blank, opt, toast, $ } from '../core/ui.js';
+import { E, btn, blank, toast, $ } from '../core/ui.js';
 import { STATES } from '../core/dates.js';
-import { data, view } from '../core/state.js';
+import { data, view, memberName } from '../core/state.js';
 import { dueTag } from './task-metrics.js';
 import { action } from '../core/api.js';
 import { closeModal, openModal, field, input, area, select, val } from '../core/dialog.js';
 
 function taskOwner(person) {
-  const name = tr(person);
+  const name = memberName(person);
   return `<span class="task-owner">
     <span class="task-avatar" aria-hidden="true">${E(name.split(/\s+/).at(-1).slice(0, 1))}</span>
     <span class="task-owner-name" title="${E(name)}">${E(name)}</span>
@@ -16,7 +16,7 @@ function taskOwner(person) {
 }
 
 function taskCard(t) {
-  return `<article class="task">
+  return `<article class="task" data-motion-key="${E(t.id)}">
     <button type="button" class="task-open" data-act="view-task" data-id="${E(t.id)}">
       <span class="task-copy">
         <strong class="task-title">${E(t.name)}</strong>
@@ -29,20 +29,28 @@ function taskCard(t) {
     </button>
   </article>`;
 }
+const taskMatches = (task) => view.filter === null || task.person === view.filter;
+export const visibleTaskKeys = () => new Set(data.tasks.filter(taskMatches).map(task => task.id));
+
 function tasks() {
-  const { filter } = view;
-  const ts = data.tasks.filter((t) => filter === '전체' || t.person === filter);
-  const mine = view.taskScope === 'mine';
+  const choices = [
+    [null, tr('전체 업무')], [view.actor, tr('내 업무')],
+    ...data.members.filter(member => member !== view.actor).map(member => [member, memberName(member)]),
+  ];
   return `<div class="toolbar tasks-toolbar">
-    <div class="task-toolbar-controls">
-      <div class="task-tabs" role="group" aria-label="${E(tr('업무 범위'))}">
-        <button type="button" data-act="task-scope" data-id="all" aria-pressed="${!mine}">${tr('전체 업무')}</button>
-        <button type="button" data-act="task-scope" data-id="mine" aria-pressed="${mine}">${tr('내 업무')}</button>
+    <div class="task-filters" data-scroll-area="task-filters">
+      <div class="segmented-controls" role="group" aria-label="${E(tr('업무 범위'))}">
+        <span class="segment-indicator" aria-hidden="true"></span>
+        ${choices.map(([member, label]) => `<button type="button" data-act="task-scope"${member === null ? '' : ` data-id="${E(member)}"`} aria-pressed="${view.filter === member}"><span>${E(label)}</span></button>`).join('')}
       </div>
-      <label><span>${tr('담당자')}</span> <select id="taskFilter">${opt(['전체', ...data.members], filter)}</select></label>
     </div>
     ${btn(tr('+ 업무 추가'), 'new-task', '', 'primary')}
-  </div><div class="kanban">${STATES.map((s, index) => {
+  </div>${taskBoard()}`;
+}
+
+export function taskBoard() {
+  const ts = data.tasks.filter(taskMatches);
+  return `<div class="kanban">${STATES.map((s, index) => {
     const items = ts.filter((t) => t.status === s);
     return `<section class="column" data-column="${index}">
       <div class="column-head"><h2><span class="column-dot" aria-hidden="true"></span>${E(tr(s))} <span class="column-count">${items.length}</span></h2>
@@ -105,7 +113,7 @@ function taskDialog(t = {}) {
     t.id ? tr('업무 수정') : tr('업무 추가'),
     field(tr('업무명'), input('tName', t.name, 'text', true)) +
     `<div class="task-dialog-info">
-      ${field(tr('담당자'), select('tPerson', data.members, t.person || actor))}
+      ${field(tr('담당자'), select('tPerson', ['', ...data.members], t.person ?? actor, memberName))}
       ${field(tr('마감 기한'), input('tDue', t.due, 'date'))}
       ${field(tr('상태'), select('tStatus', STATES, t.status || '할 일'))}
     </div>

@@ -12,6 +12,9 @@ const shift = (d, n) => {
 },
   weekDate = (w, d = 0) => shift(START, w * 7 + d),
   short = (d) => (d ? d.slice(5).replace('-', '/') : tr('미정')),
-  hour = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${h % 1 ? '30' : '00'}`;
+  hour = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+const SLOT_MINUTES = 15;
+const SLOT_STEP = SLOT_MINUTES / 60;
+const QUARTERS = HOURS.flatMap(h => [h, h + SLOT_STEP, h + 2 * SLOT_STEP, h + 3 * SLOT_STEP]);
 
-export { shift as shiftDate, START, END, DAYS, HOURS, STATES, weekDate, short, hour };
+export { shift as shiftDate, START, END, DAYS, HOURS, QUARTERS, SLOT_MINUTES, SLOT_STEP, STATES, weekDate, short, hour };

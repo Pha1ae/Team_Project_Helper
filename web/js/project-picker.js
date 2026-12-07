@@ -1,3 +1,5 @@
+import { memberName } from './core/state.js';
+import { moveSelection } from './core/motion.js';
 import { bindAccountMenu } from './core/account-menu.js';
 import { actionMenu, dangerMenuItem, menuItem, bindActionPopovers, closeActionPopover } from './core/action-popover.js';
 import { request } from './core/api.js';
@@ -20,7 +22,7 @@ function metrics(project) {
   return request(projectApi('state', project.id)).then((state) => {
     const total = state.tasks.length;
     const done = state.tasks.filter((t) => t.status === '완료').length;
-    summaries.set(project.id, { total, done, members: state.members });
+    summaries.set(project.id, { total, done, members: state.members, memberNames: state.memberNames || {} });
   }).catch(() => summaries.set(project.id, null));
 }
 
@@ -70,7 +72,7 @@ function projectCard(project) {
   const summary = summaries.get(project.id);
   const status = projectState(summary);
   const statusLabel = tr(({ active: '진행 중', done: '완료', empty: '업무 없음', unknown: '상태 확인 중' })[status]);
-  const roster = summary?.members.map(tr).join(' · ') || '';
+  const roster = summary?.members.map(actor => memberName(actor, summary.memberNames)).join(' · ') || '';
   const progress = summary
     ? `<progress max="${Math.max(1, summary.total)}" value="${summary.done}" aria-label="${E(summary.total ? tr('업무 완료') : tr('업무 없음'))}"></progress>`
     : '<div class="progress-placeholder" aria-hidden="true"></div>';
@@ -139,8 +141,11 @@ function renderProjects() {
     const key = button.dataset.filter;
     const count = key === 'all' ? projects.length : projects.filter((p) => projectState(summaries.get(p.id)) === key).length;
     button.setAttribute('aria-pressed', String(key === filter));
-    button.textContent = tr(labels[key]) + '  ' + count;
+    const label = tr(labels[key]) + '  ' + count;
+    const text = button.firstElementChild;
+    if (text.textContent !== label) text.textContent = label;
   });
+  moveSelection($('.picker-filters'));
 }
 
 function bindPicker() {
@@ -165,6 +170,7 @@ function bindPicker() {
     }
   };
   const filters = document.querySelector('.picker-filters');
+  new ResizeObserver(() => moveSelection(filters)).observe(filters);
   filters.setAttribute('aria-label', tr('프로젝트 상태'));
   filters.addEventListener('click', (event) => {
     const button = event.target.closest('[data-filter]');

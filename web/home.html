@@ -45,10 +45,11 @@
         <button type="button" class="primary add-project-card" id="openProject" data-i18n="+ 새 프로젝트">+ 새 프로젝트</button>
       </div>
     </header>
-    <div class="picker-filters" role="group" aria-label="프로젝트">
-      <button type="button" data-filter="all" aria-pressed="true" data-i18n="전체">전체</button>
-      <button type="button" data-filter="active" aria-pressed="false" data-i18n="진행 중">진행 중</button>
-      <button type="button" data-filter="done" aria-pressed="false" data-i18n="완료">완료</button>
+    <div class="picker-filters segmented-controls" role="group" aria-label="프로젝트">
+      <span class="segment-indicator" aria-hidden="true"></span>
+      <button type="button" data-filter="all" aria-pressed="true"><span data-i18n="전체">전체</span></button>
+      <button type="button" data-filter="active" aria-pressed="false"><span data-i18n="진행 중">진행 중</span></button>
+      <button type="button" data-filter="done" aria-pressed="false"><span data-i18n="완료">완료</span></button>
     </div>
     <section class="project-grid" id="projectList" aria-label="프로젝트" aria-busy="true"></section>
     <p id="pickerFeedback" class="picker-feedback" role="status" aria-live="polite" hidden></p>

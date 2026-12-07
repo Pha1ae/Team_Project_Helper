@@ -1,0 +1,217 @@
+/* Motion only: the theme and layout remain the resting state. */
+@media (prefers-reduced-motion: no-preference) {
+    :is(button, .project-back, .project-tile, #fileSearch, select) {
+        transition: background-color var(--motion-feedback) var(--ease-feedback),
+            color var(--motion-feedback) var(--ease-feedback), border-color var(--motion-feedback) var(--ease-feedback),
+            box-shadow var(--motion-state) var(--ease-enter),
+            scale var(--motion-space) var(--ease-spring), border-radius var(--motion-state) var(--ease-spring),
+            translate var(--motion-space) var(--ease-spring);
+    }
+    .calendar .slot:not(:disabled):is(:hover, :active), .calendar-event:not(:disabled):is(:hover, :active) {
+        scale: none;
+        translate: none;
+    }
+    .calendar .slot { transition: background-color 90ms var(--ease-feedback); }
+    .calendar .slot.booking-selection { transition: none; }
+    .meeting-entry { transition: background-color var(--motion-state) var(--ease-enter); }
+    /* Filled, outlined and tonal use the same gesture. Dense options keep their hit geometry. */
+    :is(.icon-button, .assistant-send, #pickerAccountToggle, .side-user) {
+        --lift: 0px;
+        --press: .88;
+        --press-radius: var(--button-radius);
+    }
+    :is(#nav button, .notes-list li button, .calendar .slot, .action-popover button, .calendar-arrows button, .home-resource-link) {
+        --lift: 0px;
+        --press: 1;
+        --press-radius: var(--button-radius);
+    }
+    .task-open { --press-radius: 14px; }
+    @media (hover: hover) {
+        :is(button, .project-back):hover:not(:disabled), .project-tile:hover, .task:hover .task-open {
+            translate: 0 var(--lift, var(--button-lift));
+        }
+    }
+    :is(button, .project-back):active:not(:disabled), .project-tile:has(.project-card:active) {
+        scale: var(--press, var(--button-press));
+        translate: 0 0;
+        transition-duration: var(--motion-feedback);
+    }
+    :is(button, .project-back):active:not(:disabled) { border-radius: var(--press-radius, var(--button-pressed-radius)); }
+    /* Keep the text out of animated transform/opacity layers, even during a press. */
+    .segmented-controls > button { transition: box-shadow var(--motion-feedback) var(--ease-feedback); }
+    .segmented-controls > button:not(:disabled):is(:hover, :active) {
+        translate: none;
+        scale: none;
+        border-radius: var(--button-radius);
+    }
+    input[type=checkbox] { transition: scale var(--motion-state) var(--ease-spring); }
+    input[type=checkbox]:active:not(:disabled) { scale: .8; }
+    input[type=checkbox]:checked { animation: choice-set var(--motion-state) var(--ease-spring); }
+    .ai-progress:not([hidden])::before { animation: ai-busy .78s linear infinite; }
+    .ai-progress:not([hidden]) { animation: feedback-in var(--motion-state) var(--ease-enter); }
+    #toast.show { animation: feedback-in var(--motion-state) var(--ease-enter); }
+    .student-name::before { transition: rotate var(--motion-expand) var(--ease-enter); }
+    @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+        .student-result { interpolate-size: allow-keywords; }
+        .student-result::details-content {
+            block-size: 0;
+            opacity: 0;
+            overflow: clip;
+            transition: block-size var(--motion-expand) var(--ease-enter),
+                opacity var(--motion-state) var(--ease-enter), content-visibility var(--motion-expand) allow-discrete;
+        }
+        .student-result[open]::details-content { block-size: auto; opacity: 1; }
+    }
+
+    /* Keep the element in the native top layer only for paint during exit.
+       close()/hidePopover() still control focus and keyboard behavior immediately. */
+    @supports (transition-behavior: allow-discrete) {
+        dialog {
+            opacity: 0;
+            translate: 0 9px;
+            scale: .97;
+            transition: opacity var(--motion-exit) var(--ease-feedback),
+                translate var(--motion-exit) var(--ease-exit), scale var(--motion-exit) var(--ease-exit),
+                display var(--motion-exit) allow-discrete, overlay var(--motion-exit) allow-discrete;
+        }
+        dialog:not([open]), dialog:not([open])::backdrop, .action-popover:not(:popover-open) { pointer-events: none; }
+        dialog[open] {
+            opacity: 1;
+            translate: 0 0;
+            scale: 1;
+            transition: opacity var(--motion-state) var(--ease-enter), translate var(--motion-expand) var(--ease-spring),
+                scale var(--motion-expand) var(--ease-spring);
+        }
+        dialog::backdrop {
+            opacity: 0;
+            transition: opacity var(--motion-exit) var(--ease-feedback),
+                display var(--motion-exit) allow-discrete, overlay var(--motion-exit) allow-discrete;
+        }
+        dialog[open]::backdrop { opacity: 1; transition-duration: var(--motion-state); }
+        .action-popover {
+            opacity: 0;
+            scale: .92 .84;
+            translate: 0 -5px;
+            transform-origin: var(--menu-origin, right top);
+            transition: opacity var(--motion-exit) var(--ease-feedback), translate var(--motion-exit) var(--ease-exit),
+                scale var(--motion-exit) var(--ease-exit), display var(--motion-exit) allow-discrete,
+                overlay var(--motion-exit) allow-discrete;
+        }
+        .action-popover[data-opens-above] { translate: 0 5px; }
+        .action-popover:popover-open[data-positioned] {
+            opacity: 1;
+            scale: 1;
+            translate: 0 0;
+            transition: opacity var(--motion-state) var(--ease-enter), translate var(--motion-space) var(--ease-spring),
+                scale var(--motion-space) var(--ease-spring);
+        }
+        @starting-style {
+            dialog[open] { opacity: 0; translate: 0 18px; scale: .93; }
+            dialog[open]::backdrop { opacity: 0; }
+        }
+    }
+}
+@keyframes feedback-in { from { opacity: 0; translate: 0 7px; } }
+@keyframes ai-busy { to { rotate: 1turn; } }
+@keyframes choice-set { from { scale: .74; } }
+
+/* Decorative only: aria-current remains the source of navigation state. */
+#nav { position: relative; }
+@media (max-width: 599px) { #nav { position: fixed; } }
+.nav-motion-indicator {
+    position: absolute;
+    inset: 0 auto auto 0;
+    background: var(--color-brand-quiet);
+    border-radius: var(--radius-control);
+    pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    #nav[data-motion-ready] button { position: relative; }
+    #nav[data-motion-ready] button[aria-current] { --fill: transparent; }
+    #nav[data-motion-ready] .nav-motion-indicator {
+        transition: translate var(--motion-space) var(--ease-spring), width var(--motion-space) var(--ease-enter),
+            height var(--motion-space) var(--ease-enter);
+    }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+    .nav-motion-indicator { display: none; }
+}
+
+.motion-ghost {
+    position: fixed;
+    z-index: 6;
+    pointer-events: none;
+    overflow: clip;
+}
+
+/* Keep a single paint layer even with reduced motion; only interpolation is optional. */
+@media (forced-colors: none) {
+    .segmented-controls[data-selection-ready] > .segment-indicator::before,
+    .notes-list ul[data-selection-ready]::before {
+        content: "";
+        position: absolute;
+        width: var(--selection-width);
+        height: var(--selection-height);
+        background: var(--color-brand-quiet);
+        border-radius: var(--radius-control);
+        pointer-events: none;
+    }
+    .segmented-controls[data-selection-ready] > .segment-indicator::before {
+        left: var(--selection-x);
+        top: var(--selection-y);
+    }
+    .notes-list ul[data-selection-ready]::before {
+        inset: 0 auto auto 0;
+        translate: var(--selection-x) var(--selection-y);
+    }
+    .segmented-controls[data-selection-ready] button[aria-pressed="true"],
+    .notes-list ul[data-selection-ready] button[aria-current] { --fill: transparent; }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    /* Move only the decorative box; no promoted slider layer crosses the text. */
+    .segmented-controls[data-selection-ready] > .segment-indicator::before {
+        transition: left var(--motion-space) var(--ease-spring), top var(--motion-space) var(--ease-spring),
+            width var(--motion-state) var(--ease-enter), height var(--motion-state) var(--ease-enter);
+    }
+    .notes-list ul[data-selection-ready]::before {
+        transition: translate var(--motion-space) var(--selection-ease, var(--ease-spring)),
+            width var(--motion-state) var(--ease-enter), height var(--motion-state) var(--ease-enter);
+    }
+    .notes-list ul { --selection-ease: var(--ease-enter); }
+}
+/* Native select remains usable on engines without customizable pickers. */
+@supports (appearance: base-select) and selector(::picker(select)) {
+    select, ::picker(select) { appearance: base-select; }
+    select { align-items: center; }
+    select::picker-icon { color: var(--muted); }
+    ::picker(select) {
+        opacity: 1;
+        margin-block: 4px;
+        border: 1px solid var(--color-hover);
+        border-radius: var(--radius-card);
+        color: var(--ink);
+        background: var(--color-surface);
+        padding: 4px;
+        box-shadow: var(--shadow-menu);
+    }
+    option { min-height: 32px; padding: 5px 8px; border-radius: var(--radius-control); }
+    option:checked { background: var(--color-brand-quiet); color: var(--color-brand-ink); }
+    option:is(:hover, :focus-visible) { background: var(--color-hover); }
+    @media (prefers-reduced-motion: no-preference) {
+        select::picker-icon { transition: rotate var(--motion-state) var(--ease-enter); }
+        select:open::picker-icon { rotate: 180deg; }
+        ::picker(select) {
+            opacity: 0;
+            scale: .95 .88;
+            transform-origin: top center;
+            transition: opacity var(--motion-exit) var(--ease-feedback), scale var(--motion-exit) var(--ease-exit),
+                display var(--motion-exit) allow-discrete, overlay var(--motion-exit) allow-discrete;
+        }
+        select:open::picker(select) {
+            opacity: 1;
+            scale: 1;
+            transition: opacity var(--motion-state) var(--ease-enter), scale var(--motion-space) var(--ease-spring);
+        }
+        @starting-style { select:open::picker(select) { opacity: 0; scale: .95 .88; } }
+    }
+}

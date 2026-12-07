@@ -1,6 +1,6 @@
 import { actionMenu, dangerMenuItem, menuItem } from '../core/action-popover.js';
 import { locale, tr } from '../i18n.js';
-import { E, blank, opt } from '../core/ui.js';
+import { E, blank } from '../core/ui.js';
 import { hour, short, shiftDate } from '../core/dates.js';
 import { data, view } from '../core/state.js';
 
@@ -38,14 +38,13 @@ function meetingPreparation(meeting) {
 }
 
 export function meetingCard(meeting) {
-  return `<article class="entry meeting-entry">
-    <div class="meeting-card-title"><h3>${E(meeting.title)}</h3>
+  return `<article class="entry meeting-entry" data-meeting-id="${E(meeting.id)}">
+    <div class="meeting-card-title"><h3><button type="button" class="meeting-jump" data-act="jump-meeting" data-id="${E(meeting.id)}" aria-pressed="false">${E(meeting.title)}</button></h3>
       ${actionMenu(`meeting-actions-${meeting.id}`, tr('회의 옵션'),
         menuItem(tr('수정'), { act: 'edit-meeting', id: meeting.id, icon: 'edit' }) + dangerMenuItem(tr('삭제'), { act: 'delete-meeting', id: meeting.id }), 'meeting-menu')}
     </div>
     ${meetingMetadata(meeting, true)}
     ${meetingPreparation(meeting)}
-    <label class="attend-choice"><small>${tr('내 출석')}</small><select data-change="attendance" data-id="${E(meeting.id)}">${opt(['미확인', '참석', '불참', '지각', '사유 있음'], meeting.attendance?.[view.actor] || '미확인')}</select></label>
   </article>`;
 }
 

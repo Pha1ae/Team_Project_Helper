@@ -3,16 +3,17 @@
 import base64
 import binascii
 import datetime as dt
-from copy import deepcopy
+import re
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 from .config import END, START
+from .migrations import expand_schedule
 from .domain import (
     clock_hour,
     date,
     effective,
-    half_hours,
+    quarter_hours,
     lookup,
     member,
     now,
@@ -32,13 +33,55 @@ class UploadChange:
     content: bytes | None = None  # None means delete after committing metadata.
 
 
+MAX_UPLOAD = 10 * 1024 * 1024
+MAX_NOTE_ATTACHMENTS = 5
+
+
+def read_upload(payload):
+    name = required(payload["name"], 255).replace("\\", "/").split("/")[-1]
+    try:
+        content = base64.b64decode(payload["content"], validate=True)
+    except (ValueError, TypeError, binascii.Error):
+        raise ValueError("파일 형식 오류") from None
+    if not name or any(ord(c) < 32 or ord(c) == 127 for c in name):
+        raise ValueError("파일 형식 오류")
+    if not 0 < len(content) <= MAX_UPLOAD:
+        raise ValueError("파일은 10MB 이하만 가능합니다.")
+    return name, content
+
+
+def note_uploads(record, payload):
+    current = (record or {}).get("attachments", [])
+    ids = {entry["id"] for entry in current}
+    remove = payload.get("removeAttachments", [])
+    uploads = payload.get("attachments", [])
+    if (not isinstance(remove, list) or len(remove) > MAX_NOTE_ATTACHMENTS
+            or any(not isinstance(i, str) or i not in ids for i in remove)
+            or not isinstance(uploads, list) or any(not isinstance(item, dict) for item in uploads)):
+        raise ValueError("첨부 파일 오류")
+    entries = [entry for entry in current if entry["id"] not in remove]
+    if len(entries) + len(uploads) > MAX_NOTE_ATTACHMENTS:
+        raise ValueError("첨부 파일은 최대 5개까지 등록할 수 있습니다.")
+    changes = [UploadChange(i) for i in dict.fromkeys(remove)]
+    total = 0
+    for item in uploads:
+        name, content = read_upload(item)
+        total += len(content)
+        if total > MAX_UPLOAD:
+            raise ValueError("파일은 10MB 이하만 가능합니다.")
+        i = uid()
+        entries.append({"id": i, "name": name, "size": len(content)})
+        changes.append(UploadChange(i, content))
+    return entries, changes
+
+
 def action(s, o):
     op = o["op"]
     p = o.get("data", {})
     members = s["members"]
     who = member(o["actor"], members)
-    if op == "assistant_apply":
-        apply_assistant_draft(s, p, who)
+    if op == "note_tasks_create":
+        create_note_tasks(s, p)
         return
     upload_change = None
     if op == "task_save":
@@ -84,26 +127,25 @@ def action(s, o):
         submission(t, was_complete)
     elif op == "template":
         interval = p.get("interval", 60)
-        if interval not in (30, 60) or not isinstance(p["slots"], list) or len(p["slots"]) > 196:
+        if interval not in (15, 30, 60) or not isinstance(p["slots"], list) or len(p["slots"]) > 392:
             raise ValueError("시간표 오류")
         keys = {slot(k, True) for k in p["slots"]}
-        if interval == 60:
-            keys |= {f"{d}|{int(h) + .5}" for d, h in (k.split("|") for k in keys) if h.isdigit()}
-        s["templates"][who] = sorted(keys)
-    elif op == "availability":
-        k = slot(p["slot"])
-        v = p["available"]
-        if type(v) is not bool:
+        s["templates"][who] = expand_schedule(keys, interval)
+    elif op in ("availability", "availability_batch"):
+        keys = [p["slot"]] if op == "availability" else p.get("slots")
+        value = p.get("available")
+        if type(value) is not bool or not isinstance(keys, list) or not 1 <= len(keys) <= 392:
             raise ValueError("시간표 오류")
-        d, h = k.split("|")
-        base = f"{dt.date.fromisoformat(d).weekday()}|{h}" in s["templates"].get(
-            who, []
-        )
+        # Validate the entire stroke before mutating any of it.
+        keys = {slot(key) for key in keys}
         ov = s["overrides"].setdefault(who, {})
-        if v == base:
-            ov.pop(k, None)
-        else:
-            ov[k] = v
+        for key in keys:
+            day, hour = key.split("|")
+            base = f"{dt.date.fromisoformat(day).weekday()}|{hour}" in s["templates"].get(who, [])
+            if value == base:
+                ov.pop(key, None)
+            else:
+                ov[key] = value
     elif op == "reset_week":
         d = dt.date.fromisoformat(date(p["start"]))
         ov = s["overrides"].setdefault(who, {})
@@ -122,7 +164,7 @@ def action(s, o):
         ):
             raise ValueError("겹치는 회의가 있습니다.")
         if not all(
-            effective(s, m, f"{d}|{h}") for m in members for h in half_hours(start, end)
+            effective(s, m, f"{d}|{h}") for m in members for h in quarter_hours(start, end)
         ):
             raise ValueError("모든 팀원이 가능한 시간을 선택하세요.")
         s["meetings"].append(
@@ -132,7 +174,6 @@ def action(s, o):
                 "date": d,
                 "start": start,
                 "end": end,
-                "attendance": {},
                 "location": text(p.get("location", ""), 300),
                 "preparation": text(p.get("preparation", "")),
                 "author": who,
@@ -147,25 +188,21 @@ def action(s, o):
         )
     elif op == "meeting_delete":
         s["meetings"].remove(lookup(s["meetings"], p["id"]))
-    elif op == "attendance":
-        m = lookup(s["meetings"], p["id"])
-        person = member(p["person"], members)
-        status = p["status"]
-        if status not in ["미확인", "참석", "불참", "지각", "사유 있음"]:
-            raise ValueError("출석 상태 오류")
-        m["attendance"][person] = status
     elif op == "note_save":
+        record = lookup(s["notes"], p["id"]) if p.get("id") else None
+        attachments, upload_change = note_uploads(record, p)
         new_tasks = [task(t, members=members) for t in p.get("tasks", [])]
         for t in new_tasks:
             submission(t, False)
-        record = lookup(s["notes"], p["id"]) if p.get("id") else None
         note = {
             "id": record["id"] if record else uid(),
             "title": required(p["title"], 200),
-            "body": required(p["body"], 16000),
+            "body": text(p.get("body", ""), 16000) if attachments else required(p["body"], 16000),
             "author": record["author"] if record else who,
             "date": date(p.get("date") or (record["date"] if record else today().isoformat())),
         }
+        if attachments:
+            note["attachments"] = attachments
         if record:
             note["original_body"] = record.get("original_body", record["body"])
             s["notes"][s["notes"].index(record)] = note
@@ -173,7 +210,9 @@ def action(s, o):
             s["notes"].append(note)
         s["tasks"].extend(new_tasks)
     elif op == "note_delete":
-        s["notes"].remove(lookup(s["notes"], p["id"]))
+        note = lookup(s["notes"], p["id"])
+        s["notes"].remove(note)
+        upload_change = [UploadChange(f["id"]) for f in note.get("attachments", [])]
     elif op == "file_add":
         title = required(p["title"], 200)
         note = text(p.get("note", ""))
@@ -191,13 +230,7 @@ def action(s, o):
             if u.scheme not in ("http", "https") or not u.netloc:
                 raise ValueError("http 또는 https 링크를 입력하세요.")
         elif kind == "file":
-            name = required(p["name"], 255).replace("\\", "/").split("/")[-1]
-            try:
-                content = base64.b64decode(p["content"], validate=True)
-            except (ValueError, binascii.Error):
-                raise ValueError("파일 형식 오류")
-            if not name or not 0 < len(content) <= 10 * 1024 * 1024:
-                raise ValueError("파일은 10MB 이하만 가능합니다.")
+            name, content = read_upload(p)
             upload_change = UploadChange(i, content)
         else:
             raise ValueError("자료 종류 오류")
@@ -243,33 +276,26 @@ def action(s, o):
     return upload_change
 
 
-def apply_assistant_draft(state, payload, who):
-    # Validate the whole selected set against a copy, then persist once in ProjectStore.
-    if payload.get("revision") != state["revision"]:
-        raise ValueError("프로젝트가 변경되었습니다. AI 제안을 다시 생성하세요.")
-    tasks = payload.get("tasks", [])
-    note, meeting, template = (payload.get(k) for k in ("note", "meeting", "template"))
-    if not isinstance(tasks, list) or len(tasks) > 20:
-        raise ValueError("한 번에 최대 20개 업무를 적용할 수 있습니다.")
-    if not (tasks or note or meeting or template):
-        raise ValueError("적용할 항목을 선택하세요.")
-    work = deepcopy(state)
-
-    def apply(op, data):
-        action(work, {"op": op, "actor": who, "data": data})
-
-    if note:
-        allowed = {k: note[k] for k in ("id", "title", "date", "body") if k in note}
-        apply("note_save", allowed)
-    for draft in tasks:
-        allowed = {k: draft[k] for k in ("id", "name", "person", "due", "note", "checks") if k in draft}
-        if draft.get("id"):
-            original = lookup(work["tasks"], draft["id"])
-            # Updating metadata must not undo checked boxes or reopen a task.
-            allowed.update(status=original["status"], checks=original["checks"])
-        apply("task_save", allowed)
-    if meeting:
-        apply("meeting_save", meeting)
-    if template:
-        apply("template", template)
-    state.update(work)
+def create_note_tasks(state, payload):
+    """Validate the whole batch first; a retry of the same preview is a no-op."""
+    note = lookup(state['notes'], payload.get('noteId'))
+    batch_id = payload.get('batchId')
+    if not isinstance(batch_id, str) or not re.fullmatch(r'[a-f0-9]{32}', batch_id):
+        raise ValueError('업무 생성 요청을 확인하세요.')
+    key = f"{note['id']}:{batch_id}"
+    completed = state.get('noteTaskBatches', [])
+    if key in completed:
+        return
+    drafts = payload.get('tasks')
+    if not isinstance(drafts, list) or not 1 <= len(drafts) <= 20 or any(not isinstance(d, dict) for d in drafts):
+        raise ValueError('한 번에 1~20개 업무를 생성할 수 있습니다.')
+    prefix = f'note-ai:{key}:'
+    if any(t.get('source', '').startswith(prefix) for t in state['tasks']):
+        return
+    new = [task({
+        'name': draft.get('name'), 'note': draft.get('description', ''), 'person': draft.get('person', ''),
+        'due': draft.get('due', ''), 'status': '할 일', 'source': prefix + str(i),
+    }, members=state['members']) for i, draft in enumerate(drafts)]
+    state['tasks'].extend(new)
+    state['noteTaskBatches'] = [*completed[-127:], key]
+    state['revision'] += 1

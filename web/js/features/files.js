@@ -3,7 +3,7 @@ import { projectFile } from '../core/project-paths.js';
 import { short } from '../core/dates.js';
 import { tr } from '../i18n.js';
 import { E, btn, blank, $, toast } from '../core/ui.js';
-import { data, view } from '../core/state.js';
+import { data, view, memberName } from '../core/state.js';
 import { action } from '../core/api.js';
 import { openModal, field, input, area, select, val, readFile } from '../core/dialog.js';
 
@@ -54,14 +54,14 @@ function fileRows(query) {
     .map(({ file: f, version }) => {
       const type = resourceType(f);
       const target = f.kind === 'file' ? projectFile(f.id) : f.url;
-      return `<tr>
+      return `<tr data-motion-key="${E(f.id)}">
         <td><div class="resource-label">
           <span class="resource-glyph" data-resource="${type === 'PDF' ? 'pdf' : f.kind === 'link' ? 'link' : 'file'}" aria-hidden="true">${type === 'PDF' ? 'PDF' : f.kind === 'link' ? '↗' : '▤'}</span>
           <div class="resource-name"><a href="${E(target)}" ${f.kind === 'link' ? 'target="_blank" rel="noopener noreferrer"' : 'download'}>${E(f.title)}</a>
             ${f.note ? `<small>${E(f.note)}</small>` : ''}
             ${entries.length > 1 ? `<small>${tr('버전')} ${version} / ${entries.length}</small>` : ''}
           </div></div></td>
-        <td>${E(type)}</td><td>${E(tr(f.author))}</td><td><time datetime="${E(f.created.slice(0, 10))}">${E(short(f.created.slice(0, 10)))}</time></td>
+        <td>${E(type)}</td><td>${E(memberName(f.author))}</td><td><time datetime="${E(f.created.slice(0, 10))}">${E(short(f.created.slice(0, 10)))}</time></td>
         <td>${actionMenu(`file-actions-${f.id}`, tr('자료 옵션') + ': ' + f.title,
           menuItem(tr('+ 수정본 추가'), { act: 'revision', id, icon: 'revision' }) + dangerMenuItem(tr('삭제'), { act: 'delete-file', id: f.id }))}</td>
       </tr>`;

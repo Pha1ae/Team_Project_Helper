@@ -16,9 +16,9 @@ const $ = (s) => document.querySelector(s),
         })[c],
     );
 
-const opt = (values, selected) =>
+const opt = (values, selected, label = tr) =>
   values
-    .map((v) => `<option value="${E(v)}" ${v === selected ? 'selected' : ''}>${E(tr(v))}</option>`)
+    .map((v) => `<option value="${E(v)}" ${v === selected ? 'selected' : ''}>${E(label(v))}</option>`)
     .join('');
 const btn = (label, act, id = '', cls = '') =>
   `<button type="button" ${cls ? `class="${cls}" ` : ''}data-act="${act}" data-id="${E(id)}">${E(label)}</button>`;

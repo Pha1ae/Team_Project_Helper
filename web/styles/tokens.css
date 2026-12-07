@@ -38,10 +38,6 @@
     --override-line: var(--color-brand);
     --availability-own: #e3efe9;
     --availability-team: #b8dcc8;
-    --availability-1: #f3f0fb;
-    --availability-2: #e8e2f7;
-    --availability-3: #d9cef1;
-    --availability-4: #c9b9e6;
 
     /* Typography – retain the validated text and line box sizes */
     --font-ui: system-ui, 'Segoe UI', 'Malgun Gothic', sans-serif;
@@ -73,9 +69,16 @@
     /* Elevation and motion */
     --shadow-menu: 0 1px 3px rgb(27 32 54 / 9%), 0 7px 20px rgb(27 32 54 / 10%);
     --shadow-dialog: 0 3px 12px rgb(27 32 54 / 12%), 0 18px 44px rgb(27 32 54 / 16%);
-    --ease-ui: cubic-bezier(.2, .7, .2, 1);
-    --time-control: 140ms;
-    --time-enter: 160ms;
-    --time-page-ms: 150; /* Web Animations consumes milliseconds as a number. */
-    --motion-control: var(--time-control) var(--ease-ui);
+    --button-lift: -2px;
+    --button-press: .975;
+    --button-pressed-radius: 13px;
+    --motion-feedback: 110ms;
+    --motion-state: 190ms;
+    --motion-space: 320ms;
+    --motion-expand: 390ms;
+    --motion-exit: 150ms;
+    --ease-feedback: cubic-bezier(.2, 0, .2, 1);
+    --ease-enter: cubic-bezier(.16, 1, .3, 1);
+    --ease-exit: cubic-bezier(.4, 0, 1, 1);
+    --ease-spring: cubic-bezier(.22, 1.38, .36, 1);
 }

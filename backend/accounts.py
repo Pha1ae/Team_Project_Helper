@@ -9,10 +9,12 @@ import re
 import secrets
 import sqlite3
 import time
+import unicodedata
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
+from .migrations import expand_schedule
 from .sample_projects import insert_sample, owned_sample
 
 OTP_SECONDS = 10 * 60
@@ -23,6 +25,9 @@ EMAIL = re.compile(r"[A-Za-z0-9_+%&!'~-]+(?:\.[A-Za-z0-9_+%&!'~-]+)*@(?:[A-Za-z0
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
     email TEXT PRIMARY KEY, created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS profiles (
+    email TEXT PRIMARY KEY REFERENCES users(email), display_name TEXT NOT NULL, revision INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS sessions (
     token TEXT PRIMARY KEY, email TEXT NOT NULL REFERENCES users(email), expires INTEGER NOT NULL
@@ -50,7 +55,8 @@ CREATE TABLE IF NOT EXISTS sample_projects (
     name TEXT NOT NULL, description TEXT NOT NULL, created TEXT NOT NULL, state TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS timetables (
-    email TEXT PRIMARY KEY, slots TEXT NOT NULL, overrides TEXT NOT NULL, revision INTEGER NOT NULL
+    email TEXT PRIMARY KEY, slots TEXT NOT NULL, overrides TEXT NOT NULL, revision INTEGER NOT NULL,
+    schedule_interval INTEGER NOT NULL DEFAULT 15
 );
 """
 
@@ -152,6 +158,14 @@ class Accounts:
         with self.connection() as db:
             db.execute('PRAGMA journal_mode=WAL')
             db.executescript(SCHEMA)
+        with self.connection(write=True) as db:
+            if 'schedule_interval' not in {row['name'] for row in db.execute('PRAGMA table_info(timetables)')}:
+                db.execute('ALTER TABLE timetables ADD COLUMN schedule_interval INTEGER NOT NULL DEFAULT 30')
+            for row in db.execute('SELECT * FROM timetables WHERE schedule_interval <> 15').fetchall():
+                slots = expand_schedule(json.loads(row['slots']), row['schedule_interval'])
+                overrides = expand_schedule(json.loads(row['overrides']), row['schedule_interval'])
+                db.execute('UPDATE timetables SET slots=?, overrides=?, revision=revision+1, schedule_interval=15 WHERE email=?',
+                           (json.dumps(slots), json.dumps(overrides), row['email']))
 
     @contextmanager
     def connection(self, write=False):
@@ -285,16 +299,35 @@ class Accounts:
                 'SELECT project, owner FROM memberships WHERE email=?', (email,),
             )}
 
+    def display_name(self, email):
+        with self.connection() as db:
+            row = db.execute('SELECT display_name FROM profiles WHERE email=?', (email,)).fetchone()
+            return row['display_name'] if row else ''
+
+    def save_display_name(self, email, value):
+        if not isinstance(value, str):
+            raise ValueError('표시 이름은 1~40자로 입력하세요.')
+        value = unicodedata.normalize('NFC', value.strip())
+        if not 1 <= len(value) <= 40 or any(unicodedata.category(c) in ('Cc', 'Cs') for c in value):
+            raise ValueError('표시 이름은 1~40자로 입력하세요.')
+        with self.connection(write=True) as db:
+            self.charge(db, [('profile-update', email, 20, 3600)], int(time.time()))
+            db.execute('''INSERT INTO profiles VALUES (?,?,1) ON CONFLICT(email) DO UPDATE SET
+                display_name=excluded.display_name, revision=profiles.revision+1
+                WHERE profiles.display_name<>excluded.display_name''', (email, value))
+        return value
+
     def roster(self, project):
         with self.connection() as db:
-            return db.execute('''SELECT m.actor, t.slots, t.overrides, t.revision FROM memberships m
-                JOIN users u ON u.email=m.email LEFT JOIN timetables t ON t.email=m.email
+            return db.execute('''SELECT m.actor, t.slots, t.overrides, t.revision, p.display_name, p.revision AS profile_revision
+                FROM memberships m JOIN users u ON u.email=m.email
+                LEFT JOIN timetables t ON t.email=m.email LEFT JOIN profiles p ON p.email=m.email
                 WHERE m.project=? ORDER BY m.rowid''', (project,)).fetchall()
 
     def save_timetable(self, email, slots, overrides):
         with self.connection(write=True) as db:
-            db.execute('''INSERT INTO timetables VALUES (?,?,?,1) ON CONFLICT(email) DO UPDATE SET
-                slots=excluded.slots, overrides=excluded.overrides, revision=timetables.revision+1''',
+            db.execute('''INSERT INTO timetables (email, slots, overrides, revision, schedule_interval) VALUES (?,?,?,1,15) ON CONFLICT(email) DO UPDATE SET
+                slots=excluded.slots, overrides=excluded.overrides, revision=timetables.revision+1, schedule_interval=15''',
                 (email, json.dumps(slots), json.dumps(overrides)))
 
     def add_member(self, project, email, reserved, owner=False):
@@ -324,7 +357,7 @@ class Accounts:
             except sqlite3.IntegrityError as error:
                 raise ValueError('The member identity or project owner is already bound to another email.') from error
             if slots or overrides:
-                return bool(db.execute('INSERT OR IGNORE INTO timetables VALUES (?,?,?,1)', (
+                return bool(db.execute('INSERT OR IGNORE INTO timetables (email, slots, overrides, revision, schedule_interval) VALUES (?,?,?,1,15)', (
                     email, json.dumps(slots), json.dumps(overrides),
                 )).rowcount)
             return False

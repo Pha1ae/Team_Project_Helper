@@ -50,16 +50,17 @@ def date(v, optional=False):
 
 def clock_hour(v):
     value = str(v)
-    if re.fullmatch(r"\d{1,2}:(?:00|30)", value):
-        h, minute = value.split(":")
-        value = str(int(h)) + (".5" if minute == "30" else "")
-    if not re.fullmatch(r"\d{1,2}(?:\.[05])?", value):
-        raise ValueError("30분 단위 시간을 선택하세요.")
-    return float(value) if value.endswith(".5") else int(float(value))
+    if re.fullmatch(r"\d{1,2}:(?:00|15|30|45)", value):
+        h, minute = map(int, value.split(":"))
+        return h if not minute else h + minute / 60
+    if not re.fullmatch(r"\d{1,2}(?:\.(?:0|25|5|75))?", value):
+        raise ValueError("15분 단위 시간을 선택하세요.")
+    number = float(value)
+    return int(number) if number.is_integer() else number
 
 
-def half_hours(start=8, end=22):
-    return [i // 2 if i % 2 == 0 else i / 2 for i in range(int(start * 2), int(end * 2))]
+def quarter_hours(start=8, end=22):
+    return [i // 4 if i % 4 == 0 else i / 4 for i in range(int(start * 4), int(end * 4))]
 
 
 def slot(s, weekly=False):
@@ -94,7 +95,7 @@ def task(o, old=None, members=MEMBERS):
     result = {
         "id": old["id"] if old else uid(),
         "name": required(o["name"], 200),
-        "person": member(o["person"], members),
+        "person": "" if o["person"] == "" else member(o["person"], members),
         "due": date(o.get("due", ""), True),
         "note": text(o.get("note", "")),
         "status": status,

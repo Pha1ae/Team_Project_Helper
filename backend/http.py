@@ -4,7 +4,8 @@ import ipaddress
 import json
 import mimetypes
 import re
-import urllib.error
+import logging
+import threading
 from dataclasses import dataclass
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler
@@ -14,11 +15,16 @@ from . import config
 from .accounts import OTP_SECONDS, SESSION_SECONDS, RateLimited, normalize_email
 from .ai import gemini
 from .domain import today
+from .gemini_client import GeminiError
 from .mailer import MailUnavailable
 from .projects import BUILT_IN_IDS, ProjectStore, create_project, find_project, list_projects, manage_project
 from .sample_projects import SAMPLE_ACTOR, SampleStore
 from .store import LOCK
 from .workspace import mutate, snapshot
+
+LOG = logging.getLogger(__name__)
+AI_SLOTS = threading.BoundedSemaphore(8)  # Leave most HTTP workers available for project work.
+AI_EVENTS = 'application/x-ndjson'
 
 PROJECT_ID = r'default|[a-f0-9]{32}'
 PROJECT_PAGE = re.compile(rf'/project/({PROJECT_ID})/?')
@@ -55,10 +61,11 @@ class Handler(BaseHTTPRequestHandler):
         super().setup()
         self.connection.settimeout(15)
 
-    def send(self, status, body, content_type, extra=None):
+    def send_headers(self, status, content_type, length=None, extra=None):
         self.send_response(status)
         self.send_header('Content-Type', content_type)
-        self.send_header('Content-Length', str(len(body)))
+        if length is not None:
+            self.send_header('Content-Length', str(length))
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Referrer-Policy', 'no-referrer')
@@ -69,6 +76,9 @@ class Handler(BaseHTTPRequestHandler):
             for header in value if isinstance(value, tuple) else (value,):
                 self.send_header(key, header)
         self.end_headers()
+
+    def send(self, status, body, content_type, extra=None):
+        self.send_headers(status, content_type, len(body), extra)
         if body:
             self.wfile.write(body)
 
@@ -146,7 +156,10 @@ class Handler(BaseHTTPRequestHandler):
             access = self.project_access(project_id, user)
             if not access:
                 return self.missing()
-            entry = next((f for f in access.store.read()['files'] if f['id'] == file_id and f['kind'] == 'file'), None)
+            state = access.store.read()
+            entry = next((f for f in state['files'] if f['id'] == file_id and f['kind'] == 'file'), None)
+            if not entry:
+                entry = next((f for note in state['notes'] for f in note.get('attachments', []) if f['id'] == file_id), None)
             if not entry:
                 return self.missing()
             target = access.store.file_path(entry)
@@ -182,6 +195,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.serve_static('index.html') if permitted else self.missing()
         if not user:
             return self.unauthorized() if path.startswith(('/api/', '/files/')) or PROJECT_FILE.fullmatch(path) else self.missing()
+        if path == '/api/profile':
+            return self.reply(200, {'displayName': self.accounts.display_name(user)})
         if path == '/api/status':
             return self.reply(200, {
                 'configured': bool(config.KEY) or config.MOCK, 'mock': config.MOCK,
@@ -234,7 +249,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.unauthorized()
             match = PROJECT_API.fullmatch(path)
             creating = path in ('/api/projects', '/api/projects/sample')
-            if not (auth or creating or (match and match[2] in ('action', 'ai', 'invite', 'update', 'delete'))):
+            profile = path == '/api/profile'
+            if not (auth or creating or profile or (match and match[2] in ('action', 'ai', 'invite', 'update', 'delete'))):
                 return self.missing()
             if match and not (self.sample_for_id(match[1], user) or self.accounts.membership(match[1], user)):
                 return self.missing()
@@ -248,6 +264,8 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(size))
             if not isinstance(payload, dict):
                 raise ValueError('올바른 JSON 객체가 필요합니다.')
+            if profile:
+                return self.reply(200, {'displayName': self.accounts.save_display_name(user, payload.get('displayName'))})
             if auth:
                 return self.auth_route(path, token, payload)
             if path == '/api/projects/sample':
@@ -268,8 +286,6 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(502, {'error': '이메일을 보낼 수 없습니다. 잠시 뒤 다시 시도하세요.'})
         except (ValueError, KeyError, TypeError, IndexError, AttributeError) as error:
             return self.reply(400, {'error': str(error)[:1500]})
-        except urllib.error.URLError:
-            return self.reply(502, {'error': 'Gemini 연결 실패 또는 시간 초과'})
         except (ConnectionError, TimeoutError):
             self.close_connection = True
         except Exception as error:
@@ -338,9 +354,6 @@ class Handler(BaseHTTPRequestHandler):
                 self.accounts.charge_action(user, payload.get('op'))
                 result = mutate(access.store, raw, self.accounts, user, access.actor, payload, sample=access.sample)
             else:
-                if not config.KEY and not config.MOCK:
-                    raise ValueError('Gemini API 키를 설정하고 서버를 다시 실행하세요.')
-                self.accounts.charge_ai(user)
                 state = snapshot(project_id, raw, self.accounts, sample=access.sample)
         if operation == 'invite':
             url = f'{self.server.settings.origin}/project/{project_id}'
@@ -350,7 +363,55 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {'ok': True})
         if operation == 'action':
             return self.reply(200, result)
+        return self.respond_ai(user, payload, {**state, 'projectName': access.info['name']})
+
+    def respond_ai(self, user, payload, state):
+        wants_events = AI_EVENTS in self.headers.get('Accept', '').lower()
+        streaming = False
+
+        def event(kind, **fields):
+            self.wfile.write(json.dumps({'type': kind, **fields}, ensure_ascii=False).encode() + b'\n')
+            self.wfile.flush()
+
+        def on_retry(attempt):
+            nonlocal streaming
+            if not streaming:
+                # Preserve the existing JSON response/status until a retry is actually needed.
+                self.close_connection = True
+                self.send_headers(200, AI_EVENTS + '; charset=utf-8', extra={'Connection': 'close', 'X-Accel-Buffering': 'no'})
+                streaming = True
+            event('retry', attempt=attempt)
+
         try:
-            return self.reply(200, {'result': gemini(payload, state), 'revision': state['revision']})
-        except TimeoutError:
-            return self.reply(502, {'error': 'Gemini 연결 실패 또는 시간 초과'})
+            if not config.KEY and not config.MOCK:
+                LOG.warning('Gemini API key not configured')
+                raise GeminiError('AI_CONFIG')
+            if not AI_SLOTS.acquire(blocking=False):
+                raise GeminiError('AI_BUSY', retry_after=5)
+            try:
+                self.accounts.charge_ai(user)  # Count a user request, not its upstream attempts.
+                result = gemini(payload, state, on_retry=on_retry if wants_events else None)
+            finally:
+                AI_SLOTS.release()
+        except RateLimited as error:
+            return self.ai_error(GeminiError('AI_LIMIT', retry_after=error.seconds))
+        except GeminiError as error:
+            if streaming:
+                return event('error', status=error.status, **error.body())
+            return self.ai_error(error)
+        except (ConnectionError, TimeoutError):
+            raise
+        except Exception as error:
+            LOG.warning('Gemini handler failed (%s)', type(error).__name__)
+            failure = GeminiError('AI_FAILED')
+            if streaming:
+                return event('error', status=failure.status, **failure.body())
+            return self.ai_error(failure)
+        body = {'result': result, 'revision': state['revision']}
+        if streaming:
+            return event('result', **body)
+        return self.reply(200, body)
+
+    def ai_error(self, error):
+        extra = {'Retry-After': str(error.retry_after)} if error.retry_after is not None else None
+        return self.reply(error.status, error.body(), extra)

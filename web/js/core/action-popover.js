@@ -8,6 +8,7 @@ export function actionMenu(id, label, body, triggerClass = '') {
 }
 
 const menuPaths = {
+  sparkles: 'M8 1.5 9.7 6.3l4.8 1.7-4.8 1.7L8 14.5 6.3 9.7 1.5 8l4.8-1.7L8 1.5Z',
   edit: 'm3 10 7.8-7.8 3 3L6 13H3zm6.7-6.7 3 3',
   revision: 'M9 2.5H4v11h8v-8zm0 0v3h3M6 9h4m-2-2v4',
   calendar: 'M3 4h10v9H3zm0 3h10M5.5 2.5v3m5-3v3',
@@ -52,26 +53,40 @@ function positionPopover(popover, trigger) {
   const anchor = trigger.getBoundingClientRect();
   popover.style.maxHeight = '';
   popover.style.maxWidth = `${right - left}px`;
-  const { width, height } = popover.getBoundingClientRect();
+  const { offsetWidth: width, offsetHeight: height } = popover;
   const below = bottom - anchor.bottom - gap;
   const above = anchor.top - gap - top;
   const preferAbove = popover.dataset.placement === 'above';
   const opensAbove = (preferAbove && height <= above) || (height > below && above > below);
   const available = Math.max(0, opensAbove ? above : below);
   popover.style.maxHeight = `${available}px`;
-  popover.style.left = `${Math.max(left, Math.min(anchor.right - width, right - width))}px`;
+  const x = Math.max(left, Math.min(anchor.right - width, right - width));
+  popover.style.left = `${x}px`;
+  const origin = Math.max(0, Math.min(width, anchor.left + anchor.width / 2 - x));
+  popover.style.setProperty('--menu-origin', `${origin}px ${opensAbove ? 'bottom' : 'top'}`);
+  popover.toggleAttribute('data-opens-above', opensAbove);
   popover.style.top = `${opensAbove ? anchor.top - gap - Math.min(height, available) : anchor.bottom + gap}px`;
   popover.dataset.positioned = '';
 }
 
 export function bindActionPopovers(content) {
-  content.addEventListener('beforetoggle', ({ target }) => {
-    if (target.matches('.action-popover')) delete target.dataset.positioned;
+  content.addEventListener('beforetoggle', ({ target, newState }) => {
+    if (newState === 'open' && target.matches('.action-popover')) delete target.dataset.positioned;
   }, true);
   content.addEventListener('toggle', ({ target, newState }) => {
     if (newState !== 'open' || !target.matches('.action-popover')) return;
     const trigger = findTrigger(target);
     if (trigger) positionPopover(target, trigger);
+  }, true);
+
+  // In a modal, Chromium can dismiss both top-layer surfaces on one Escape.
+  // Consume that key only when the inner menu is open, and close it natively.
+  content.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    const nested = content.querySelector('dialog[open] .action-popover:popover-open');
+    if (!nested) return;
+    event.preventDefault();
+    closeActionPopover(nested, true);
   }, true);
 
   // Don't leave a floating menu behind when its anchor's scroll pane moves.

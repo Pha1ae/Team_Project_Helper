@@ -11,25 +11,26 @@ a[href]:hover { color: var(--color-brand-ink); }
 :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 @media (forced-colors: active) {
     :root { --color-focus: Highlight; }
-    #nav button[aria-current], .notes-list button[aria-current], .schedule-window:has(input:checked) { outline: 1px solid Highlight; outline-offset: -1px; }
+    #nav button[aria-current], .segmented-controls button[aria-pressed="true"], .notes-list button[aria-current] { outline: 1px solid Highlight; outline-offset: -1px; }
 }
 
-/* Filled, tonal, outlined and text controls share a state layer without resizing. */
+/* Button paint: outlined by default; filled, tonal and icon variants change tokens only. */
 button, input, select, textarea { color: inherit; }
-button {
+:is(button, .project-back) {
+    --button-radius: var(--radius-control);
     --state-ink: var(--ink);
     --fill: var(--color-surface);
     color: var(--state-ink);
     background: var(--fill);
     border-color: var(--color-control-edge);
-    border-radius: var(--radius-control);
+    border-radius: var(--button-radius);
 }
-:is(input:not([type=checkbox]), select, textarea) {
+:is(input:not([type=checkbox], [type=radio]), select, textarea) {
     background: var(--color-surface);
     border-color: var(--color-control-edge);
     border-radius: var(--radius-control);
 }
-:is(input:not([type=checkbox]), select, textarea):focus-visible { border-color: var(--color-brand); }
+:is(input:not([type=checkbox], [type=radio]), select, textarea):focus-visible { border-color: var(--color-brand); }
 textarea { font-weight: var(--weight-regular); }
 input[type=file]::file-selector-button {
     font: inherit;
@@ -49,6 +50,11 @@ button.primary, #sendCode:not(:disabled) {
     --state-ink: var(--color-on-brand);
     border-color: transparent;
 }
+button.button-tonal {
+    --fill: var(--tonal-fill, var(--color-subtle));
+    --state-ink: var(--tonal-ink, var(--ink));
+    border-color: var(--tonal-edge, var(--line));
+}
 #nav button { --fill: transparent; border-color: transparent; }
 button[aria-pressed="true"], #nav button[aria-current], .notes-list button[aria-current] {
     --fill: var(--color-brand-quiet);
@@ -62,13 +68,12 @@ button[aria-pressed="true"], #nav button[aria-current], .notes-list button[aria-
 :is(button.danger, button[data-act^="delete-"]) { --state-ink: var(--error); }
 .language-select { background: transparent; border-color: transparent; }
 @media (hover: hover) {
-    button:not(:disabled):hover {
+    :is(button, .project-back):not(:disabled):hover {
         background: color-mix(in srgb, var(--state-ink) 9%, var(--fill));
     }
 }
-button:not(:disabled):active {
+:is(button, .project-back):not(:disabled):active {
     background: color-mix(in srgb, var(--state-ink) 15%, var(--fill));
-    border-radius: var(--radius-control);
 }
 button.icon-button {
     --fill: transparent;
@@ -89,21 +94,15 @@ button:disabled {
 .sidebar, #nav { background: var(--color-rail); }
 .workspace-path :is(#projectName, .workspace-path-separator) { color: var(--muted); }
 .sidebar .project-back {
-    --back-fill: #DCD5F3;
-    color: #443181;
-    background: var(--back-fill);
-    border-radius: var(--radius-full);
+    --fill: #DCD5F3;
+    --state-ink: #443181;
+    --button-radius: 18px;
+    color: var(--state-ink);
     font-weight: 500;
 }
-.sidebar .project-back:hover { background: color-mix(in srgb, var(--back-fill) 92%, currentColor); }
-.sidebar .project-back:active { background: color-mix(in srgb, var(--back-fill) 86%, currentColor); }
 .progress-placeholder { background: var(--color-hover); }
 #nav button[aria-current] .nav-icon { color: var(--color-brand); }
-@media (hover: hover) {
-    #nav button:not([aria-current="page"]):hover { background: var(--color-hover); }
-}
-#pickerAccountToggle { --fill: var(--color-hover); --state-ink: var(--color-ink-soft); border-radius: 50%; }
-#pickerAccountToggle:not(:disabled):active { border-radius: 50%; }
+#pickerAccountToggle { --fill: var(--color-hover); --state-ink: var(--color-ink-soft); --button-radius: 50%; }
 button.side-user { --fill: transparent; }
 button.side-user:has(+ :popover-open) { background: var(--color-hover); }
 :is(.member-avatar, .task-avatar) {
@@ -125,21 +124,31 @@ button.side-user:has(+ :popover-open) { background: var(--color-hover); }
 dialog { background: var(--color-surface); color: var(--ink); border-color: transparent; box-shadow: var(--shadow-dialog); }
 dialog .modalhead { box-shadow: inset 0 -1px var(--line); }
 dialog .modalfoot { box-shadow: inset 0 1px var(--line); }
-.note-tools button[data-act="review-note"] {
-    --fill: var(--color-subtle);
-    --state-ink: var(--ink);
-    border-color: var(--line);
-}
 dialog::backdrop { background: var(--color-scrim); }
 
-/* Lists and notes use row boundaries instead of another layer of cards. */
+/* Navigation and notes share one rounded state layer; the selected surface is the slider. */
+:is(#nav, .notes-list li) > button:not(:disabled):is(:hover, :active) { background-color: var(--fill); }
+@media (hover: hover) {
+    :is(#nav, .notes-list li) > button:not([aria-current]):not(:disabled):hover { background-color: var(--color-hover); }
+}
+:is(#nav, .notes-list li) > button:not([aria-current]):not(:disabled):active { background-color: var(--color-pressed); }
 :is(.home-resource-link, .notes-list li button) {
     --fill: transparent;
     border-color: transparent;
     border-block-end-color: var(--line);
-    border-radius: 0;
 }
-.notes-list button[aria-current] { border-color: transparent; border-radius: var(--radius-control); }
+.home-resource-link { border-radius: 0; }
+.notes-list button[aria-current] { border-color: transparent; }
+
+/* Segments draw a single track; labels never bring their own border or hover fill. */
+.segmented-controls { background: var(--color-subtle); border-radius: calc(var(--radius-control) + 3px); }
+.segmented-controls button[aria-pressed] { border-color: transparent; font-weight: 700; }
+.segmented-controls button[aria-pressed="false"] { --fill: transparent; }
+.segmented-controls button:not(:disabled):is(:hover, :active) { background-color: var(--fill); }
+.segmented-controls button:not(:disabled):active { box-shadow: inset 0 0 0 1px var(--color-brand-edge); }
+@media (hover: hover) {
+    .segmented-controls button[aria-pressed="false"]:not(:disabled):hover { color: var(--color-brand-ink); }
+}
 .notes-list button[aria-current] .note-meta { color: var(--color-brand-ink); }
 .note-copy a[href] { text-underline-offset: .2em; }
 .student-columns, .deadline-meta, .featured-meeting-meta, .recent-resource-arrow { color: var(--muted); }
@@ -150,11 +159,10 @@ dialog::backdrop { background: var(--color-scrim); }
 .overview-panel .task-progress::-moz-progress-bar { background: var(--color-brand); border-radius: var(--radius-full); }
 .overview-panel .task-count strong { color: var(--color-brand-ink); }
 .student-tasks { background: var(--color-subtle); border-radius: var(--radius-control); }
-.assistant-prompts button { --fill: var(--color-brand-wash); --state-ink: var(--color-brand-ink); border-color: var(--color-brand-quiet); }
-.assistant-prompts button:hover { --fill: var(--color-brand-quiet); }
+.assistant-prompts { --tonal-fill: var(--color-brand-wash); --tonal-ink: var(--color-brand-ink); --tonal-edge: var(--color-brand-quiet); }
 .chat-turn.user { background: var(--color-subtle); border-color: transparent; border-radius: var(--radius-card); }
 .chat-turn.assistant { background: transparent; }
-.assistant-send, .assistant-send:not(:disabled):active { border-radius: var(--radius-full); }
+.assistant-send { --button-radius: 50%; }
 .assistant-input-group { background: var(--color-surface); border-radius: var(--radius-panel); }
 .assistant-input-group:focus-within { border-color: var(--color-brand); }
 .assistant-input-group:has(#assistantInput:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
@@ -175,8 +183,7 @@ dialog::backdrop { background: var(--color-scrim); }
 .column[data-column="2"] .column-dot { background: var(--color-success-mark); }
 .column-count, .task-excerpt { color: var(--muted); }
 
-.task { background: var(--color-surface); border-color: var(--color-surface-edge); border-radius: var(--radius-card); }
-.task-open { border-radius: inherit; }
+.task-open { --button-radius: var(--radius-card); border-color: var(--color-surface-edge); }
 .task-owner { color: var(--muted); }
 .task-owner .task-avatar { background: var(--color-subtle); color: var(--muted); border-color: transparent; }
 .task-meta { border-color: var(--color-hover); }
@@ -189,7 +196,7 @@ dialog::backdrop { background: var(--color-scrim); }
 .project-tile > a.project-card { color: var(--ink); }
 .project-tile > a.project-card:hover { background: var(--color-subtle); }
 
-/* Badges and calendar: preserve status and the dashed override, not just color. */
+/* Badges and calendar surfaces. */
 :is(.project-status, .tag) {
     background: var(--color-subtle);
     color: var(--muted);
@@ -199,30 +206,59 @@ dialog::backdrop { background: var(--color-scrim); }
 .tag.good, .project-status.done { background: var(--color-success-bg); color: var(--color-success-ink); }
 .tag.warn { background: var(--color-warning-bg); color: var(--color-warning-ink); }
 .tag.bad { background: var(--color-error-bg); color: var(--error); }
-.schedule-window { background: var(--color-subtle); border-radius: var(--radius-card); }
-.schedule-window:hover { background: var(--color-hover); }
-.schedule-window:has(input:checked) { background: var(--color-brand-quiet); box-shadow: inset 0 0 0 1px var(--color-brand-edge); }
-.schedule-window:has(input:checked) .meeting-date strong { color: var(--color-brand); }
-.schedule-window:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: -2px; }
-input[name="schedule-window"] { accent-color: var(--color-brand); }
 .calendar-arrows { background: var(--color-subtle); border-radius: var(--radius-control); }
 .calendar-arrows > :is(button, select) { background: transparent; border-radius: var(--radius-control); }
-.calendar .slot, .calendar .slot:active, .legend i { border-radius: 3px; }
-.calendar .slot { --fill: var(--color-surface); --state-ink: var(--ink); border-color: var(--line); }
-.calendar .slot:disabled { background: var(--color-subtle); }
-.calendar .slot:focus-visible { outline-offset: -3px; }
-.legend .free { background: var(--availability-own); }
-.calendar .slot.free { --fill: var(--availability-own); }
-.calendar .slot.group-free { --fill: var(--availability-team); }
-.legend .group-free { background: var(--availability-team); }
-.calendar .slot.override { border-color: var(--override-line); }
-.availability-tone[data-level="0"] { --availability: var(--color-surface); }
-.availability-tone[data-level="1"] { --availability: var(--availability-1); }
-.availability-tone[data-level="2"] { --availability: var(--availability-2); }
-.availability-tone[data-level="3"] { --availability: var(--availability-3); }
-.availability-tone[data-level="4"] { --availability: var(--availability-4); }
-.calendar .slot.availability-tone { --fill: var(--availability); }
-.legend .availability-tone { background: var(--availability); }
+.calendar-date-header { background: var(--color-subtle); box-shadow: inset 0 -1px var(--line); }
+.calendar-date-header .calhead, .calendar-day { border-inline-start: 1px solid var(--line); }
+.calendar .slot { --slot-fill: var(--color-surface); background: var(--slot-fill); border-radius: 0; }
+.calendar .slot.free { --slot-fill: var(--availability-team); }
+.calendar .slot.partial { --slot-fill: var(--availability-own); }
+.calendar .slot.off { --slot-fill: var(--color-subtle); }
+.calendar .slot.hour-start, .calendar-hours > span { border-block-start: 1px solid var(--line); }
+.calendar-hours { color: var(--muted); }
+.calendar .slot.override { box-shadow: inset 2px 0 var(--override-line); }
+.calendar .slot:not(:disabled):is(:hover, :active) { background: var(--slot-fill); border-radius: 0; }
+.calendar .slot:focus-visible { outline-offset: -2px; z-index: 2; }
+.calendar .slot.booking-selection { --slot-fill: var(--color-brand-quiet); z-index: 2; box-shadow: inset 2px 0 var(--color-brand), inset -2px 0 var(--color-brand); }
+.calendar .slot.booking-first { border-block-start: 2px solid var(--color-brand); }
+.calendar .slot.booking-last { border-block-end: 2px solid var(--color-brand); }
+.calendar .slot[data-bookable], .calendar-run { color: var(--color-success-ink); }
+@media (hover: hover) {
+    .calendar .slot[data-bookable]:hover:not(.booking-selection)::after {
+        content: "+ " attr(data-book-label);
+        position: absolute;
+        z-index: 2;
+        inset: 0 0 auto;
+        min-height: 17px;
+        pointer-events: none;
+        display: grid;
+        place-content: center;
+        white-space: nowrap;
+        overflow: hidden;
+        background: var(--color-success-bg);
+    }
+    .calendar .slot[data-row="55"][data-bookable]:hover::after { inset-block: auto 0; }
+}
+button.calendar-event, button.calendar-event:not(:disabled):is(:hover, :active) {
+    --fill: var(--color-brand);
+    --state-ink: var(--color-on-brand);
+    background: var(--fill);
+    color: var(--state-ink);
+    border-radius: 4px;
+}
+.calendar-event small { color: inherit; }
+.calendar-event:focus-visible { outline-offset: -2px; }
+.calendar-event[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--color-brand-edge); }
+.meeting-entry[data-selected] { background: var(--color-brand-wash); }
+.legend .free { background: var(--availability-team); }
+.legend .partial { background: var(--availability-own); }
+.legend .event { background: var(--color-brand); }
+.legend .override { border-inline-start: 2px solid var(--override-line); }
+@media (forced-colors: active) {
+    .calendar .slot.free { border-inline-start: 2px solid Highlight; }
+    .calendar .slot.booking-selection, .calendar-event[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+    .meeting-entry[data-selected] { outline: 1px solid Highlight; outline-offset: -1px; }
+}
 
 /* Opaque surfaces for sticky table headers and the existing menus/top layer. */
 .file-table th { background: var(--color-subtle); color: var(--color-ink-soft); }
@@ -253,8 +289,8 @@ input[name="schedule-window"] { accent-color: var(--color-brand); }
 #toast { background: var(--color-inverse); color: var(--color-on-inverse); border-radius: var(--radius-card); box-shadow: var(--shadow-dialog); }
 #toast.error { background: var(--color-error-bg); color: var(--error); }
 
-#assistantLoading:not([hidden]) { display: inline-flex; align-items: center; gap: var(--space-2); }
-#assistantLoading:not([hidden])::before {
+.ai-progress:not([hidden]) { display: inline-flex; align-items: center; gap: var(--space-2); }
+.ai-progress:not([hidden])::before {
     content: "";
     width: 11px;
     height: 11px;
@@ -263,16 +299,3 @@ input[name="schedule-window"] { accent-color: var(--color-brand); }
     border-inline-start-color: var(--color-brand);
     border-radius: var(--radius-full);
 }
-
-@media (prefers-reduced-motion: no-preference) {
-    button, .project-card, .schedule-window, #fileSearch {
-        transition: background-color var(--motion-control), color var(--motion-control),
-            border-color var(--motion-control), border-radius var(--motion-control), box-shadow var(--motion-control);
-    }
-    .action-popover:popover-open[data-positioned], dialog[open], #toast.show {
-        animation: surface-enter var(--time-enter) var(--ease-ui);
-    }
-    #assistantLoading:not([hidden])::before { animation: ai-busy .8s linear infinite; }
-}
-@keyframes surface-enter { from { opacity: .68; } to { opacity: 1; } }
-@keyframes ai-busy { to { transform: rotate(1turn); } }

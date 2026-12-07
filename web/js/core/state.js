@@ -1,3 +1,4 @@
+import { tr } from '../i18n.js';
 import { START } from './dates.js';
 import { projectStorageKey } from './project-paths.js';
 
@@ -8,13 +9,10 @@ export const view = {
   page: sessionStorage.getItem(projectStorageKey('page')) || 'home',
   week: 0,
   mode: 'mine',
-  scheduleWindow: '',
-  filter: '전체',
-  taskScope: 'all',
+  filter: null,
   search: '',
   fileKind: 'all',
   today: START,
-  apiReady: false,
 };
 
 export let data;
@@ -36,4 +34,10 @@ export function currentWeek() {
     0,
     Math.min(15, Math.floor((Date.parse(view.today) - Date.parse(START)) / 604800000)),
   );
+}
+
+// Actor IDs remain the values used by controls, requests and historical records.
+export function memberName(actor, names = data?.memberNames) {
+  if (actor === '') return tr('미배정');
+  return names && Object.hasOwn(names, actor) ? names[actor] : tr(actor);
 }

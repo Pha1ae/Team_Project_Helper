@@ -3,7 +3,7 @@ import { languageKey, locale, tr } from '../i18n.js';
 import { request } from './api.js';
 import { loginPage } from './project-paths.js';
 
-export function bindAccountMenu({ languages, logout, forget, invite, onLanguageChange = () => location.reload(), onError }) {
+export function bindAccountMenu({ languages, logout, forget, editProfile, onLanguageChange = () => location.reload(), onError }) {
   languages.setAttribute('aria-label', tr('언어'));
   languages.innerHTML = [['ko', '한국어'], ['en', 'English']].map(([code, label]) =>
     `<button type="button" data-language="${code}" lang="${code}"${code === locale ? ' aria-current="true"' : ''}>${menuIcon('language')}${label}${code === locale ? menuIcon('check') : ''}</button>`
@@ -15,7 +15,7 @@ export function bindAccountMenu({ languages, logout, forget, invite, onLanguageC
   };
   logout.insertAdjacentHTML('afterbegin', menuIcon('logout'));
   forget.insertAdjacentHTML('afterbegin', menuIcon('forget'));
-  invite?.insertAdjacentHTML('afterbegin', menuIcon('invite'));
+  editProfile?.insertAdjacentHTML('afterbegin', menuIcon('edit'));
 
   const buttons = [logout, forget];
   for (const button of buttons) button.onclick = async () => {

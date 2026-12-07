@@ -204,6 +204,82 @@ class WorkspaceTest(unittest.TestCase):
         note = self.action(project, 'note_save', {'title': 'Note', 'body': 'Body'}, cookie=guest, actor=owner)['notes'][0]
         self.assertEqual(note['author'], guest_actor)
 
+    def test_profile_names_update_joined_projects_without_renaming_actors(self):
+        project = self.create_project()
+        another = self.create_project('Other workspace')
+        root = f'/api/projects/{project}'
+        actor = self.request(root)['actor']
+        self.request(root + '/invite', {'email': GUEST})
+        guest = self.login(GUEST)
+        note = self.action(project, 'note_save', {'title': 'Legacy name', 'body': 'Text'})['notes'][0]
+        sample = self.sample()
+        self.assertEqual(self.request('/api/profile'), {'displayName': ''})
+        self.request('/api/profile', {'displayName': 'x' * 41}, status=400)
+        self.request('/api/profile', {'displayName': 'Blocked'}, status=401, cookie=None)
+        before = self.request(root + '/state')['revision']
+        self.assertEqual(self.request('/api/profile', {'displayName': '  한글 Name  '}), {'displayName': '한글 Name'})
+        shared = self.request(root + '/state', cookie=guest)
+        self.assertEqual(shared['memberNames'], {actor: '한글 Name'})
+        self.assertGreater(shared['revision'], before)
+        self.assertEqual(shared['notes'][0]['author'], note['author'])
+        self.assertEqual(self.request(f'/api/projects/{another}/state')['memberNames'], {actor: '한글 Name'})
+        self.assertEqual(self.request(root)['actor'], actor)
+        self.assertTrue(self.request(root)['isOwner'])
+        self.assertNotIn('memberNames', self.request(f'/api/projects/{sample["id"]}/state'))
+        self.action(project, 'note_save', {'id': note['id'], 'title': 'Edited', 'body': 'Text'})
+        self.assertNotIn('memberNames', projects.ProjectStore(project).read())
+        self.server.accounts = Accounts(self.accounts.path, self.accounts.secret)
+        self.assertEqual(self.request('/api/profile'), {'displayName': '한글 Name'})
+
+    def test_note_attachments_persist_and_use_project_authorization(self):
+        project = self.create_project()
+        root = f'/api/projects/{project}'
+        store = projects.ProjectStore(project)
+        owner = self.cookie
+        guest = self.login(GUEST)
+        outsider = self.login(OUTSIDER)
+        self.request(root + '/invite', {'email': GUEST})
+        attachments = [{'name': '회의.docx', 'content': 'dGVzdA=='}, {'name': 'slides.pdf', 'content': 'c2xpZGVz'}]
+        note = self.action(project, 'note_save', {'title': 'Attachments only', 'attachments': attachments})['notes'][0]
+        edited = self.action(project, 'note_save', {'id': note['id'], 'title': 'With body', 'body': 'Updated'})['notes'][0]
+        self.assertEqual(edited['attachments'], note['attachments'])
+        ids = [f['id'] for f in edited['attachments']]
+        url = f'/project/{project}/files/{ids[0]}'
+        self.server.accounts = Accounts(self.accounts.path, self.accounts.secret)
+        data, headers = self.request(url, cookie=guest, raw=True, with_headers=True)
+        self.assertEqual(data, b'test')
+        self.assertIn('%ED%9A%8C', headers['Content-Disposition'])
+        self.request(url, cookie=outsider, status=404)
+        self.request(url, cookie=None, status=401)
+        self.action(project, 'note_save', {**edited, 'attachments': [], 'removeAttachments': ['not-on-note']}, status=400)
+        edit = {'id': note['id'], 'title': 'Replacement', 'body': 'Updated',
+                'removeAttachments': [ids[0]], 'attachments': [attachments[0]]}
+        with patch.object(projects.ProjectStore, 'write', side_effect=OSError('test metadata write failure')):
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.action(project, 'note_save', edit, status=500)
+        self.assertEqual({p.name for p in store.uploads.iterdir()}, set(ids))
+        new = self.action(project, 'note_save', edit, cookie=owner)['notes'][0]
+        self.assertEqual([f['name'] for f in new['attachments']], ['slides.pdf', '회의.docx'])
+        self.request(url, status=404)
+        self.action(project, 'note_delete', {'id': note['id']})
+        self.assertEqual(list(store.uploads.iterdir()), [])
+
+    def test_meeting_without_attendance_and_old_meeting_compatibility(self):
+        project = self.create_project()
+        root = f'/api/projects/{project}'
+        self.action(project, 'template', {'slots': ['0|9', '0|9.5'], 'interval': 30})
+        values = {'title': 'Meeting', 'date': config.START.isoformat()}
+        self.action(project, 'meeting_save', {**values, 'start': 8.5, 'end': 9}, status=400)
+        row = self.action(project, 'meeting_save', {**values, 'start': 9, 'end': 9.5})['meetings'][0]
+        self.assertNotIn('attendance', row)
+        store = projects.ProjectStore(project)
+        old = store.read()
+        old['meetings'][0]['attendance'] = {'owner': '참석'}
+        store.write(old)
+        self.assertNotIn('attendance', self.request(root + '/state')['meetings'][0])
+        self.action(project, 'attendance', {'id': row['id'], 'status': '불참'}, status=400)
+        updated = self.action(project, 'meeting_details', {'id': row['id'], 'title': 'Old record, edited'})
+        self.assertEqual(updated['meetings'][0]['title'], 'Old record, edited')
     def test_mail_failure_does_not_grant_access(self):
         project = self.create_project()
         guest = self.login(GUEST)
@@ -224,7 +300,7 @@ class WorkspaceTest(unittest.TestCase):
         original['overrides'][actor] = {f'{config.START}|9': False}
         store.write(original)
         upgraded = store.read()
-        self.assertEqual(upgraded['templates'][actor], ['0|9', '0|9.5'])
+        self.assertEqual(upgraded['templates'][actor], ['0|9', '0|9.25', '0|9.5', '0|9.75'])
         self.assertIs(upgraded['overrides'][actor][f'{config.START}|9.5'], False)
         self.assertEqual(upgraded['revision'], original['revision'] + 1)
         self.assertTrue(self.accounts.bind_legacy('default', OWNER, actor, True,
@@ -235,15 +311,84 @@ class WorkspaceTest(unittest.TestCase):
         identity = self.request(f'/api/projects/{project}')['actor']
         self.assertNotEqual(actor, identity)
         state = self.request(f'/api/projects/{project}/state')
-        self.assertEqual(state['templates'][identity], ['0|9', '0|9.5'])
+        self.assertEqual(state['templates'][identity], ['0|9', '0|9.25', '0|9.5', '0|9.75'])
         before = self.request('/api/state')
         self.action(project, 'template', {'slots': ['0|9', '0|9.5', '0|10'], 'interval': 30})
         self.action(project, 'availability', {'slot': f'{config.START}|10', 'available': False})
         after = self.request('/api/state')
         self.assertGreater(after['revision'], before['revision'])
-        self.assertEqual(after['templates'][actor], ['0|10', '0|9', '0|9.5'])
+        self.assertEqual(after['templates'][actor], ['0|10', '0|10.25', '0|9', '0|9.25', '0|9.5', '0|9.75'])
         self.assertIs(after['overrides'][actor][f'{config.START}|10'], False)
         self.assertEqual(store.read(), upgraded)  # Legacy files still retain the original schedule.
+
+    def test_atomic_quarter_hour_strokes_and_meeting_conflicts(self):
+        project = self.create_project()
+        root = f'/api/projects/{project}'
+        person = self.request(root)['actor']
+        day = config.START.isoformat()
+        keys = [f'{day}|{h}' for h in (8, 8.25, 8.5, 8.75)]
+        before = self.request(root + '/state')
+        self.action(project, 'availability_batch', {'slots': [keys[0], f'{day}|8.1'], 'available': True}, status=400)
+        self.assertEqual(self.request(root + '/state'), before)
+        updated = self.action(project, 'availability_batch', {'slots': keys, 'available': True})
+        self.assertEqual(updated['revision'], before['revision'] + 1)
+        self.assertEqual(updated['overrides'][person], dict.fromkeys(keys, True))
+        self.action(project, 'availability_batch', {'slots': [keys[2]], 'available': False})
+        values = {'title': 'Quarter-hour meeting', 'date': day}
+        self.action(project, 'meeting_save', {**values, 'start': '08:15', 'end': '08:45'}, status=400)
+        self.action(project, 'meeting_save', {**values, 'start': '08:15', 'end': '08:30'})
+        self.action(project, 'meeting_save', {**values, 'start': '08:15', 'end': '08:30'}, status=400)
+        adjacent = self.action(project, 'meeting_save', {**values, 'start': '08:00', 'end': '08:15'})
+        self.assertEqual([(m['start'], m['end']) for m in adjacent['meetings']], [(8.25, 8.5), (8, 8.25)])
+
+    def test_ai_routes_stream_real_retry_events_without_leaking_provider_errors(self):
+        project = self.create_project()
+        endpoint = f'/api/projects/{project}/ai'
+        before = self.request(f'/api/projects/{project}/state')
+        payload = {'kind': 'assistant', 'input': {'text': 'Can you review the project?'}}
+        reply = {'candidates': [{'content': {'parts': [{'text': 'Review the milestones.'}]}}]}
+
+        def unavailable():
+            return HTTPError('https://example.invalid', 503, 'secret-provider-error', {},
+                             io.BytesIO(b'{"error":{"message":"secret-provider-error"}}'))
+
+        with patch.multiple(config, MOCK=False, KEY='synthetic-key'), \
+             patch('backend.gemini_client.time.sleep'), \
+             patch.object(self.accounts, 'charge_ai', wraps=self.accounts.charge_ai) as charge, \
+             patch('backend.gemini_client.urlopen') as provider, \
+             self.assertLogs('backend.gemini_client', level='WARNING'):
+            provider.side_effect = [unavailable(), io.BytesIO(json.dumps(reply).encode())]
+            stream, headers = self.request(endpoint, payload, raw=True, with_headers=True,
+                                           headers={'Accept': 'application/x-ndjson'})
+            self.assertEqual(headers.get_content_type(), 'application/x-ndjson')
+            events = [json.loads(line) for line in stream.splitlines()]
+            self.assertEqual(events, [
+                {'type': 'retry', 'attempt': 1},
+                {'type': 'result', 'result': {'text': 'Review the milestones.'}, 'revision': before['revision']},
+            ])
+            charge.assert_called_once_with(OWNER)
+            provider.side_effect = [unavailable() for _ in range(4)]
+            stream = self.request(endpoint, payload, raw=True, headers={'Accept': 'application/x-ndjson'})
+            self.assertNotIn(b'secret-provider-error', stream)
+            events = [json.loads(line) for line in stream.splitlines()]
+            self.assertEqual([event['type'] for event in events], ['retry', 'retry', 'retry', 'error'])
+            self.assertEqual((events[-1]['status'], events[-1]['code']), (503, 'AI_BUSY'))
+            provider.side_effect = [unavailable() for _ in range(4)]
+            failure = self.request(endpoint, payload, status=503)
+            self.assertEqual(failure['code'], 'AI_BUSY')
+            self.assertNotIn('secret-provider-error', failure['error'])
+        self.assertEqual(self.request(f'/api/projects/{project}/state'), before)
+
+    def test_ai_disabled_and_app_rate_limit_are_safe_json(self):
+        project = self.create_project()
+        endpoint = f'/api/projects/{project}/ai'
+        with patch.multiple(config, MOCK=False, KEY=''), self.assertLogs('backend.http', level='WARNING'):
+            self.assertEqual(self.request(endpoint, {'kind': 'assistant'}, status=503)['code'], 'AI_CONFIG')
+        from backend.accounts import RateLimited
+        with patch.object(self.accounts, 'charge_ai', side_effect=RateLimited(12)):
+            body, headers = self.request(endpoint, {'kind': 'assistant'}, status=429, with_headers=True)
+            self.assertEqual(body['code'], 'AI_LIMIT')
+            self.assertEqual(headers['Retry-After'], '12')
 
     def test_sample_report_and_mock_timetable(self):
         project_id = projects.HISNET_PROJECT['id']
@@ -255,10 +400,10 @@ class WorkspaceTest(unittest.TestCase):
         pdf = self.request(f'/project/{project_id}/files/{report["id"]}', raw=True)
         self.assertTrue(pdf.startswith(b'%PDF'))
         self.assertEqual(pdf, (projects.ROOT / 'backend' / 'hisnet-final-report.pdf').read_bytes())
-        response = self.request(f'/api/projects/{project_id}/ai', {'kind': 'schedule'})
+        response = self.request(f'/api/projects/{project_id}/ai', {'kind': 'schedule', 'image': {'mimeType': 'image/png', 'data': 'dGVzdA=='}})
         self.assertTrue(response['result']['events'])
 
-    def test_task_submission_assistant_revision_and_meeting_conflict(self):
+    def test_task_submission_note_history_and_meeting_conflict(self):
         project = self.create_project()
         path = f'/api/projects/{project}'
         actor = self.request(path)['actor']
@@ -270,23 +415,76 @@ class WorkspaceTest(unittest.TestCase):
         note = self.action(project, 'note_save', {
             'title': 'Test note', 'body': 'Original', 'date': config.START.isoformat(),
         })['notes'][0]
-        draft = self.request(path + '/ai', {
-            'kind': 'assistant', 'input': {'text': 'Organize this note', 'noteId': note['id']},
-        })
-        accepted = self.action(project, 'assistant_apply', {
-            'revision': draft['revision'], 'note': {**note, 'body': 'Reviewed'},
-        })
-        self.assertEqual(accepted['notes'][0]['original_body'], 'Original')
-        self.action(project, 'assistant_apply', {'revision': draft['revision'], 'tasks': [task_data]}, status=400)
+        updated = self.action(project, 'note_save', {**note, 'body': 'Reviewed'})
+        self.assertEqual(updated['notes'][0]['original_body'], 'Original')
         self.action(project, 'template', {'slots': ['0|9', '0|9.5'], 'interval': 30})
         meeting = {'title': 'Test meeting', 'date': config.START.isoformat(), 'start': 9, 'end': 9.5}
         state = self.action(project, 'meeting_save', meeting)
-        self.action(project, 'assistant_apply', {
-            'revision': state['revision'], 'tasks': [task_data], 'meeting': meeting,
-        }, status=400)
+        self.action(project, 'meeting_save', meeting, status=400)
         self.assertEqual(state, self.request(path + '/state'))
         adjacent = self.action(project, 'meeting_save', {**meeting, 'start': 9.5, 'end': 10})
         self.assertEqual(len(adjacent['meetings']), 2)
+
+    def test_meeting_preview_and_task_confirmation_are_separate_and_idempotent(self):
+        project = self.create_project()
+        path = f'/api/projects/{project}'
+        actor = self.request(path)['actor']
+        note = self.action(project, 'note_save', {'title': 'Plan', 'body': 'Finish the report by 2026-12-10.'})['notes'][0]
+        before = self.request(path + '/state')
+        summary = self.request(path + '/ai', {'kind': 'meeting_summary', 'input': {'noteId': note['id']}})['result']
+        self.assertEqual(summary['summary'], note['body'])
+        self.assertEqual(summary['tasks'][0]['person'], '')
+        self.assertEqual(self.request(path + '/state'), before)
+        other = self.create_project('Unrelated project')
+        self.request(f'/api/projects/{other}/ai', {'kind': 'meeting_summary', 'input': {'noteId': note['id']}}, status=404)
+        clean = {'name': 'Edited report', 'description': 'Review the data', 'person': actor, 'due': '2026-12-10'}
+        batch = {'noteId': note['id'], 'batchId': 'a' * 32, 'tasks': [clean, {**clean, 'person': 'outsider'}]}
+        self.action(project, 'note_tasks_create', batch, status=400)
+        self.assertEqual(self.request(path + '/state'), before)
+        batch['tasks'][1] = {**clean, 'name': 'Unassigned follow-up', 'person': '', 'due': ''}
+        accepted = self.action(project, 'note_tasks_create', batch)
+        self.assertEqual(accepted['notes'], before['notes'])
+        self.assertEqual([(t['name'], t['person'], t['status'], t['due']) for t in accepted['tasks']], [
+            ('Edited report', actor, '할 일', '2026-12-10'), ('Unassigned follow-up', '', '할 일', ''),
+        ])
+        self.assertEqual(self.action(project, 'note_tasks_create', batch), accepted)
+        self.action(project, 'assistant_apply', {'tasks': [clean]}, status=400)
+        self.action(project, 'task_delete', {'id': accepted['tasks'][0]['id']})
+        self.assertEqual(len(self.action(project, 'note_tasks_create', batch)['tasks']), 1)
+
+    def test_chat_history_project_context_and_meeting_response_validation(self):
+        project = self.create_project()
+        path = f'/api/projects/{project}'
+        actor = self.request(path)['actor']
+        own = self.action(project, 'note_save', {'title': 'Public within this project', 'body': 'Agree on 2026년 12월 10일.'})['notes'][0]
+        other = self.create_project('Another project')
+        self.action(other, 'note_save', {'title': 'Isolation sentinel', 'body': 'Not in current context'})
+        state = self.request(path + '/state')
+
+        def reply(value):
+            return io.BytesIO(json.dumps({'candidates': [{'content': {'parts': [{'text': value}]}}]}).encode())
+
+        with patch.multiple(config, MOCK=False, KEY='synthetic-key'), patch('backend.gemini_client.urlopen') as provider:
+            provider.side_effect = [reply('Natural follow-up answer')]
+            chat = self.request(path + '/ai', {'kind': 'assistant', 'input': {'text': 'And what about it?', 'recent': [
+                {'role': 'user', 'text': 'Tell me the plan'}, {'role': 'assistant', 'text': 'Here is the plan'},
+            ]}})['result']
+            self.assertEqual(chat, {'text': 'Natural follow-up answer'})
+            request = json.loads(provider.call_args.args[0].data)
+            self.assertNotIn('responseJsonSchema', request['generationConfig'])
+            self.assertEqual([turn['role'] for turn in request['contents']], ['user', 'model', 'user'])
+            self.assertIn('Public within this project', json.dumps(request))
+            self.assertNotIn('Isolation sentinel', json.dumps(request))
+            provider.side_effect = [reply(json.dumps({'summary': 'The plan', 'decisions': [], 'tasks': [
+                {'name': 'Task A', 'description': 'Plan', 'person': actor, 'due': '2026-12-10'},
+                {'name': 'Task B', 'description': '', 'person': 'Not a member', 'due': '2026-12-11'},
+            ]}))]
+            result = self.request(path + '/ai', {'kind': 'meeting_summary', 'input': {'noteId': own['id']}})['result']
+            self.assertEqual([(t['person'], t['due']) for t in result['tasks']], [(actor, '2026-12-10'), ('', '')])
+            provider.side_effect = [reply('invalid JSON')]
+            with self.assertLogs('backend.ai', level='WARNING'):
+                self.assertEqual(self.request(path + '/ai', {'kind': 'meeting_summary', 'input': {'noteId': own['id']}}, status=502)['code'], 'AI_FAILED')
+        self.assertEqual(self.request(path + '/state'), state)
 
     def test_upload_and_delete_when_metadata_write_fails(self):
         project = self.create_project()
@@ -397,9 +595,9 @@ class WorkspaceTest(unittest.TestCase):
         self.action(sample, 'availability', {'slot': f'{config.START}|10', 'available': False})
         real_state = self.request(root + real + '/state')
         sample_state = self.request(root + sample + '/state')
-        self.assertEqual(real_state['templates'][real_actor], ['0|9'])
+        self.assertEqual(real_state['templates'][real_actor], ['0|9', '0|9.25'])
         self.assertEqual(real_state['overrides'][real_actor], {})
-        self.assertEqual(sample_state['templates'][sample_actor], ['0|10'])
+        self.assertEqual(sample_state['templates'][sample_actor], ['0|10', '0|10.25'])
         self.assertIs(sample_state['overrides'][sample_actor][f'{config.START}|10'], False)
 
     def test_real_project_management_is_owner_only_and_removal_preserves_data(self):

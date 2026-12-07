@@ -10,8 +10,9 @@ from typing import TYPE_CHECKING
 from . import projects
 from .config import END, START
 from .demo_data import HISNET_MEMBERS, HISNET_REPORT_ID, add_hisnet_demo, seed_hisnet
-from .domain import half_hours, now, required, text, uid
+from .domain import quarter_hours, now, required, text, uid
 from .projects import ProjectStore
+from .migrations import upgrade_schedule
 
 if TYPE_CHECKING:
     from .accounts import Accounts
@@ -42,13 +43,14 @@ def state_from_template():
     report.update(id=uid(), sample_asset='hisnet-report')
     report['group'] = report['id']
 
-    slots = [{f'{day}|{hour}' for day in days for hour in half_hours(start, end)}
+    slots = [{f'{day}|{hour}' for day in days for hour in quarter_hours(start, end)}
              for days, start, end in [((0, 2, 4), 17, 20), ((0, 2, 3), 18, 21)]]
     for meeting in state['meetings']:
         date = min(max(dt.date.fromisoformat(meeting['date']), START), END)
         meeting['date'] = date.isoformat()
         for person_slots in slots:
-            person_slots.update(f'{date.weekday()}|{h}' for h in half_hours(meeting['start'], meeting['end']))
+            person_slots.update(f'{date.weekday()}|{h}' for h in quarter_hours(meeting['start'], meeting['end']))
+    state['schedule_interval'] = 15
     state['templates'] = {actor: sorted(hours) for actor, hours in zip(SAMPLE_MEMBERS, slots)}
     return state
 
@@ -83,7 +85,11 @@ class SampleStore(ProjectStore):
     def read(self):
         with self.accounts.connection() as db:
             row = db.execute('SELECT state FROM sample_projects WHERE id=?', (self.project_id,)).fetchone()
-            return json.loads(row['state'])
+            state = json.loads(row['state'])
+        if upgrade_schedule(state):
+            state['revision'] += 1
+            self.write(state)
+        return state
 
     def write(self, state):
         with self.accounts.connection(write=True) as db:

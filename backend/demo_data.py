@@ -241,7 +241,7 @@ def add_hisnet_demo(state):
         demo_date = min(week_end, END) if START <= today_date <= END else today_date
         state["meetings"].append({
             "id": uid(), "title": "HISNet 후속 검증 준비 (데모)", "date": demo_date.isoformat(),
-            "start": 19, "end": 19.5, "author": HISNET_MEMBERS[0], "attendance": {},
+            "start": 19, "end": 19.5, "author": HISNET_MEMBERS[0],
             "location": "도서관 스터디룸 (데모)", "preparation": "Figma 화면과 검색 정확도 검증용 사례 2개 준비.",
         })
     state["has_presentation_demo"] = True

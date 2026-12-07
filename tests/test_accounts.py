@@ -1,6 +1,7 @@
 """Expiry, OTP attempt limits, and trusted proxy configuration."""
 
 import os
+import sqlite3
 import tempfile
 import unittest
 from dataclasses import replace
@@ -16,6 +17,39 @@ class AccountTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.accounts = Accounts(Path(tmp.name) / 'db.sqlite3', b'x' * 32)
         self.email = 'user@example.com'
+
+    def test_legacy_database_gets_profiles_without_changing_existing_user(self):
+        path = self.accounts.path.with_name('old.sqlite3')
+        db = sqlite3.connect(path)
+        try:
+            with db:
+                db.execute('CREATE TABLE users (email TEXT PRIMARY KEY, created INTEGER NOT NULL)')
+                db.execute('INSERT INTO users VALUES (?, ?)', (self.email, 123))
+        finally:
+            db.close()
+        accounts = Accounts(path, b'x' * 32)
+        self.assertEqual(accounts.display_name(self.email), '')
+        self.assertEqual(accounts.save_display_name(self.email, 'Team Lead'), 'Team Lead')
+        self.assertEqual(Accounts(path, b'x' * 32).display_name(self.email), 'Team Lead')
+        with accounts.connection() as db:
+            self.assertEqual(db.execute('SELECT created FROM users WHERE email=?', (self.email,)).fetchone()[0], 123)
+
+    def test_legacy_shared_timetable_migrates_once_and_preserves_false(self):
+        path = self.accounts.path.with_name('shared-old.sqlite3')
+        db = sqlite3.connect(path)
+        try:
+            with db:
+                db.execute('CREATE TABLE timetables (email TEXT PRIMARY KEY, slots TEXT, overrides TEXT, revision INTEGER)')
+                db.execute('INSERT INTO timetables VALUES (?, ?, ?, ?)', (self.email, '["0|9.5"]', '{"2026-08-31|9.5":false}', 4))
+        finally:
+            db.close()
+        for _ in range(2):
+            reopened = Accounts(path, b'x' * 32)
+            with reopened.connection() as db:
+                row = db.execute('SELECT * FROM timetables').fetchone()
+                self.assertEqual((row['schedule_interval'], row['revision']), (15, 5))
+                self.assertIn('0|9.75', row['slots'])
+                self.assertIn('"2026-08-31|9.75": false', row['overrides'])
 
     def test_expiry_and_rate_limits(self):
         with patch('backend.accounts.time.time', return_value=100_000):
