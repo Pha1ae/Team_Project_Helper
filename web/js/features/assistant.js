@@ -268,13 +268,13 @@ export function showAssistant(visible) {
       <form id="assistantComposer">
         <div id="assistantSource" class="row notice" hidden>
           <span>${tr('선택한 회의 기록')}: <strong id="assistantSourceTitle"></strong></span>
-          <button id="removeAssistantSource" type="button" class="secondary small">${tr('제거')}</button>
+          <button id="removeAssistantSource" type="button">${tr('제거')}</button>
         </div>
         <div class="assistant-input-group">
           <label for="assistantInput" class="figma-visually-hidden">${tr('AI에게 요청')}</label>
           <textarea id="assistantInput" maxlength="16000" rows="2" placeholder="${E(tr('프로젝트에 대해 무엇이든 물어보세요.'))}"></textarea>
           <div class="assistant-input-actions">
-            <span class="assistant-loading muted" id="assistantLoading" role="status" hidden>${tr('AI 처리 중…')}</span>
+            <span class="muted" id="assistantLoading" role="status" hidden>${tr('AI 처리 중…')}</span>
             <button type="submit" id="sendAssistant" class="primary assistant-send" aria-label="${E(tr('AI에게 요청'))}" title="${E(tr('AI에게 요청'))}">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3m-4 4 4-4 4 4"/></svg>
             </button>

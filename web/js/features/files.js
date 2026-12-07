@@ -56,7 +56,7 @@ function fileRows(query) {
       const target = f.kind === 'file' ? projectFile(f.id) : f.url;
       return `<tr>
         <td><div class="resource-label">
-          <span class="resource-glyph" aria-hidden="true">${type === 'PDF' ? 'PDF' : f.kind === 'link' ? '↗' : '▤'}</span>
+          <span class="resource-glyph" data-resource="${type === 'PDF' ? 'pdf' : f.kind === 'link' ? 'link' : 'file'}" aria-hidden="true">${type === 'PDF' ? 'PDF' : f.kind === 'link' ? '↗' : '▤'}</span>
           <div class="resource-name"><a href="${E(target)}" ${f.kind === 'link' ? 'target="_blank" rel="noopener noreferrer"' : 'download'}>${E(f.title)}</a>
             ${f.note ? `<small>${E(f.note)}</small>` : ''}
             ${entries.length > 1 ? `<small>${tr('버전')} ${version} / ${entries.length}</small>` : ''}

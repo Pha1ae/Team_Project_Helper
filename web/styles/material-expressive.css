@@ -1,100 +1,65 @@
-/* Material 3 Expressive paint only. Keep geometry and type metrics in layout.css.
-   Border colors may change here; border widths, spacing and scroll rules may not. */
-:root {
-    color-scheme: light;
-    --md-surface: #f6f7f8;
-    --md-bright: #fff;
-    --md-low: #f3f4f6;
-    --md-container: #edeef1;
-    --md-high: #e5e7eb;
-    --md-on-surface: #22252b;
-    --md-on-variant: #555d68;
-    --md-outline: #a1a9b5;
-    --md-outline-variant: #e0e3e8;
-    --md-primary: #58439a;
-    --md-on-primary: #fff;
-    --md-primary-container: #eee9f7;
-    --md-on-primary-container: #493779;
-    --md-secondary-container: #f0f1f3;
-    --md-on-secondary-container: #333943;
-    --md-tertiary-container: #e8f3ec;
-    --md-on-tertiary-container: #235b45;
-    --md-warning-container: #fff3db;
-    --md-on-warning-container: #755000;
-    --md-error: #982e46;
-    --md-error-container: #fbecef;
-    --md-inverse: #30343c;
-    --md-on-inverse: #fff;
-    --md-shape-sm: 8px;
-    --md-shape-md: 10px;
-    --md-shape-lg: 14px;
-    --md-shape-xl: 16px;
-    --md-pill: 999px;
-    --md-elevation-1: 0 2px 5px rgb(22 28 40 / 8%), 0 6px 16px rgb(22 28 40 / 7%);
-    --md-elevation-2: 0 10px 28px rgb(22 28 40 / 12%), 0 2px 8px rgb(22 28 40 / 7%);
-    --md-motion: 180ms cubic-bezier(.2, 0, 0, 1);
-    --ink: var(--md-on-surface);
-    --muted: var(--md-on-variant);
-    --line: var(--md-outline-variant);
-    --error: var(--md-error);
-    --override-line: var(--md-primary);
-    color: var(--ink);
-    background: var(--md-surface);
-}
+/* Light workspace theme. Geometry and scroll boundaries live in layout.css. */
+:root { color: var(--ink); background: var(--color-canvas); }
 
 /* Keep approved font sizes and line boxes, and emphasize their roles with color. */
 h1, h2, .task-count strong, .meeting-date strong { color: var(--ink); }
 .muted, small, .note-meta, .note-byline, .project-roster, .due-counts, #apiStatus { color: var(--muted); }
 .error, .danger { color: var(--error); }
 a[href] { color: var(--ink); text-decoration: none; }
-:is(.note-copy, .task-detail-body, .chat-turn) a[href] { color: var(--md-primary); text-decoration: underline; text-underline-offset: .15em; }
-a[href]:hover { color: var(--md-on-primary-container); }
-:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
+:is(.note-copy, .task-detail-body, .chat-turn) a[href] { color: var(--color-brand); text-decoration: underline; text-underline-offset: .15em; }
+a[href]:hover { color: var(--color-brand-ink); }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+@media (forced-colors: active) {
+    :root { --color-focus: Highlight; }
+    #nav button[aria-current], .notes-list button[aria-current], .schedule-window:has(input:checked) { outline: 1px solid Highlight; outline-offset: -1px; }
+}
 
 /* Filled, tonal, outlined and text controls share a state layer without resizing. */
 button, input, select, textarea { color: inherit; }
 button {
     --state-ink: var(--ink);
-    --fill: var(--md-bright);
+    --fill: var(--color-surface);
     color: var(--state-ink);
     background: var(--fill);
-    border-color: var(--md-outline);
-    border-radius: var(--md-shape-sm);
+    border-color: var(--color-control-edge);
+    border-radius: var(--radius-control);
 }
 :is(input:not([type=checkbox]), select, textarea) {
-    background: var(--md-bright);
-    border-color: var(--md-outline);
-    border-radius: var(--md-shape-sm);
+    background: var(--color-surface);
+    border-color: var(--color-control-edge);
+    border-radius: var(--radius-control);
 }
-:is(input:not([type=checkbox]), select, textarea):focus-visible { border-color: var(--md-primary); }
+:is(input:not([type=checkbox]), select, textarea):focus-visible { border-color: var(--color-brand); }
+textarea { font-weight: var(--weight-regular); }
 input[type=file]::file-selector-button {
     font: inherit;
     color: var(--ink);
-    background: var(--md-container);
+    background: var(--color-hover);
     border: 0;
-    border-radius: var(--md-shape-sm);
+    border-radius: var(--radius-control);
     padding: 5px 10px;
     margin-inline-end: 8px;
     cursor: pointer;
 }
-input[type=file]:not(:disabled)::file-selector-button:hover { background: var(--md-high); }
+input[type=file]:not(:disabled)::file-selector-button:hover { background: var(--color-pressed); }
 input[type=file]:disabled::file-selector-button { cursor: wait; }
-progress, input[type=checkbox] { accent-color: var(--md-primary); }
+progress, input[type=checkbox], input[type=radio] { accent-color: var(--color-brand); }
 button.primary, #sendCode:not(:disabled) {
-    --fill: var(--md-primary);
-    --state-ink: var(--md-on-primary);
+    --fill: var(--color-brand);
+    --state-ink: var(--color-on-brand);
     border-color: transparent;
 }
+#nav button { --fill: transparent; border-color: transparent; }
 button[aria-pressed="true"], #nav button[aria-current], .notes-list button[aria-current] {
-    --fill: var(--md-primary-container);
-    --state-ink: var(--md-on-primary-container);
+    --fill: var(--color-brand-quiet);
+    --state-ink: var(--color-brand-ink);
     border-color: transparent;
 }
-:is(button.plain, button.danger, #resendCode) {
+:is(button.danger, #resendCode) {
     --fill: transparent;
     border-color: transparent;
 }
-:is(button.danger, button[data-act^="delete-"]) { --state-ink: var(--md-error); }
+:is(button.danger, button[data-act^="delete-"]) { --state-ink: var(--error); }
 .language-select { background: transparent; border-color: transparent; }
 @media (hover: hover) {
     button:not(:disabled):hover {
@@ -103,58 +68,70 @@ button[aria-pressed="true"], #nav button[aria-current], .notes-list button[aria-
 }
 button:not(:disabled):active {
     background: color-mix(in srgb, var(--state-ink) 15%, var(--fill));
-    border-radius: var(--md-shape-sm);
+    border-radius: var(--radius-control);
 }
 button.icon-button {
     --fill: transparent;
     --state-ink: var(--muted);
-    border-radius: var(--md-shape-sm);
+    border-radius: var(--radius-control);
 }
 @media (hover: hover) {
-    button.icon-button:not(:disabled):hover { background: var(--md-low); }
+    button.icon-button:not(:disabled):hover { background: var(--color-subtle); }
 }
-button.icon-button:not(:disabled):active { background: var(--md-high); }
+button.icon-button:not(:disabled):active { background: var(--color-pressed); }
 button:disabled {
     color: var(--muted);
-    background: var(--md-high);
+    background: var(--color-pressed);
     border-color: transparent;
 }
 
 /* Workspace, picker, dialog, and dashboard surfaces. */
-.sidebar, #nav { background: var(--md-low); }
-.progress-placeholder { background: var(--md-container); }
-#nav button { --fill: transparent; border-color: transparent; }
-#nav button[aria-current] { --fill: var(--md-primary-container); }
-#pickerAccountToggle { --fill: var(--md-secondary-container); --state-ink: var(--md-on-secondary-container); border-radius: 50%; }
+.sidebar, #nav { background: var(--color-rail); }
+.workspace-path :is(#projectName, .workspace-path-separator) { color: var(--muted); }
+.sidebar .project-back {
+    --back-fill: #DCD5F3;
+    color: #443181;
+    background: var(--back-fill);
+    border-radius: var(--radius-full);
+    font-weight: 500;
+}
+.sidebar .project-back:hover { background: color-mix(in srgb, var(--back-fill) 92%, currentColor); }
+.sidebar .project-back:active { background: color-mix(in srgb, var(--back-fill) 86%, currentColor); }
+.progress-placeholder { background: var(--color-hover); }
+#nav button[aria-current] .nav-icon { color: var(--color-brand); }
+@media (hover: hover) {
+    #nav button:not([aria-current="page"]):hover { background: var(--color-hover); }
+}
+#pickerAccountToggle { --fill: var(--color-hover); --state-ink: var(--color-ink-soft); border-radius: 50%; }
 #pickerAccountToggle:not(:disabled):active { border-radius: 50%; }
 button.side-user { --fill: transparent; }
-button.side-user:has(+ :popover-open) { background: var(--md-container); }
-:is(.tp-mark, .member-avatar, .task-avatar) {
-    background: var(--md-secondary-container);
-    color: var(--md-on-secondary-container);
+button.side-user:has(+ :popover-open) { background: var(--color-hover); }
+:is(.member-avatar, .task-avatar) {
+    background: var(--color-hover);
+    color: var(--color-ink-soft);
     border-color: transparent;
-    border-radius: var(--md-pill);
+    border-radius: var(--radius-full);
 }
-.tp-mark { background: var(--md-container); color: var(--ink); border-color: var(--line); border-radius: var(--md-shape-sm); }
+.tp-mark { background: var(--color-brand); color: var(--color-on-brand); border-color: transparent; border-radius: var(--radius-control); }
 .connection-dot { border-radius: 50%; color: var(--muted); }
-.connection[data-state="online"] .connection-dot { background: #276944; color: #276944; }
+.connection[data-state="online"] .connection-dot { background: var(--color-success-mark); color: var(--color-success-mark); }
 .connection[data-state="offline"] .connection-dot { color: var(--error); }
-:is(.panel, .schedule-detail, .notes-list, .note-reader, .column, .file-table-wrap, .project-card, .login-card) {
-    background: var(--md-bright);
-    border-radius: var(--md-shape-lg);
-    /* Keep layout measurements; the surface contrast defines these containers. */
-    border-color: transparent;
+:is(.panel, .schedule-detail, .notes-list, .note-reader, .file-table-wrap, .project-card, .login-card) {
+    background: var(--color-surface);
+    border-radius: var(--radius-panel);
+    border-color: var(--color-surface-edge);
 }
-.login-card, dialog { border-radius: var(--md-shape-xl); }
-dialog { background: var(--md-bright); color: var(--ink); border-color: transparent; box-shadow: var(--md-elevation-2); }
-dialog :is(.modalhead, .modalfoot) { box-shadow: inset 0 -1px var(--line); }
+.login-card, dialog { border-radius: var(--radius-dialog); }
+dialog { background: var(--color-surface); color: var(--ink); border-color: transparent; box-shadow: var(--shadow-dialog); }
+dialog .modalhead { box-shadow: inset 0 -1px var(--line); }
 dialog .modalfoot { box-shadow: inset 0 1px var(--line); }
 .note-tools button[data-act="review-note"] {
-    --fill: var(--md-low);
+    --fill: var(--color-subtle);
     --state-ink: var(--ink);
     border-color: var(--line);
 }
-dialog::backdrop { background: rgb(26 29 34 / 44%); }
+dialog::backdrop { background: var(--color-scrim); }
+
 /* Lists and notes use row boundaries instead of another layer of cards. */
 :is(.home-resource-link, .notes-list li button) {
     --fill: transparent;
@@ -162,17 +139,29 @@ dialog::backdrop { background: rgb(26 29 34 / 44%); }
     border-block-end-color: var(--line);
     border-radius: 0;
 }
-.notes-list button[aria-current] { border-radius: var(--md-shape-sm); }
+.notes-list button[aria-current] { border-color: transparent; border-radius: var(--radius-control); }
+.notes-list button[aria-current] .note-meta { color: var(--color-brand-ink); }
+.note-copy a[href] { text-underline-offset: .2em; }
 .student-columns, .deadline-meta, .featured-meeting-meta, .recent-resource-arrow { color: var(--muted); }
-.student-tasks { background: var(--md-low); border-radius: var(--md-shape-sm); }
-.assistant-prompts button { --fill: var(--md-low); border-color: var(--line); }
-.assistant-input-group { background: var(--md-bright); border-radius: var(--md-shape-md); }
-.assistant-input-group:focus-within { border-color: var(--md-primary); }
-.assistant-input-group:has(#assistantInput:focus-visible) { outline: 2px solid var(--md-primary); outline-offset: 2px; }
+.overview-panel { background: linear-gradient(180deg, var(--color-brand-wash), var(--color-surface) 150px); }
+.overview-panel .task-progress { appearance: none; border: 0; background: var(--color-brand-quiet); border-radius: var(--radius-full); }
+.overview-panel .task-progress::-webkit-progress-bar { background: var(--color-brand-quiet); border-radius: var(--radius-full); }
+.overview-panel .task-progress::-webkit-progress-value { background: var(--color-brand); border-radius: var(--radius-full); }
+.overview-panel .task-progress::-moz-progress-bar { background: var(--color-brand); border-radius: var(--radius-full); }
+.overview-panel .task-count strong { color: var(--color-brand-ink); }
+.student-tasks { background: var(--color-subtle); border-radius: var(--radius-control); }
+.assistant-prompts button { --fill: var(--color-brand-wash); --state-ink: var(--color-brand-ink); border-color: var(--color-brand-quiet); }
+.assistant-prompts button:hover { --fill: var(--color-brand-quiet); }
+.chat-turn.user { background: var(--color-subtle); border-color: transparent; border-radius: var(--radius-card); }
+.chat-turn.assistant { background: transparent; }
+.assistant-send, .assistant-send:not(:disabled):active { border-radius: var(--radius-full); }
+.assistant-input-group { background: var(--color-surface); border-radius: var(--radius-panel); }
+.assistant-input-group:focus-within { border-color: var(--color-brand); }
+.assistant-input-group:has(#assistantInput:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 #assistantInput { background: transparent; }
 #assistantInput:focus-visible { outline: none; }
 #assistantInput::placeholder { color: var(--muted); font-weight: 400; }
-.assistant-input-actions { background: var(--md-bright); border-radius: 0 0 var(--md-shape-md) var(--md-shape-md); }
+.assistant-input-actions { background: var(--color-surface); border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
 :is(.chat-turn, .draft, .notice) {
     border-color: transparent;
     border-block-start-color: var(--line);
@@ -180,89 +169,110 @@ dialog::backdrop { background: rgb(26 29 34 / 44%); }
 .note-section h3 { color: var(--ink); }
 
 /* Kanban: task cards, not the surrounding columns, carry visual weight. */
-.column { background: var(--md-low); border-radius: var(--md-shape-sm); }
-.column-dot { border-radius: 50%; background: #737c89; }
-.column[data-column="1"] .column-dot { background: #92600f; }
-.column[data-column="2"] .column-dot { background: #35805b; }
+.column { background: var(--color-rail); border-color: var(--color-surface-edge); border-radius: var(--radius-control); }
+.column-dot { border-radius: 50%; background: var(--muted); }
+.column[data-column="1"] .column-dot { background: var(--color-warning-mark); }
+.column[data-column="2"] .column-dot { background: var(--color-success-mark); }
 .column-count, .task-excerpt { color: var(--muted); }
 
-.task { background: var(--md-bright); border-color: transparent; border-radius: var(--md-shape-md); }
+.task { background: var(--color-surface); border-color: var(--color-surface-edge); border-radius: var(--radius-card); }
 .task-open { border-radius: inherit; }
 .task-owner { color: var(--muted); }
-.task-owner .task-avatar { background: var(--md-low); color: var(--muted); border-color: transparent; }
-.task-meta { border-color: var(--md-container); }
+.task-owner .task-avatar { background: var(--color-subtle); color: var(--muted); border-color: transparent; }
+.task-meta { border-color: var(--color-hover); }
 :is(.task-meta, .task-dialog-info) .task-due { border-color: transparent; }
-:is(.task-meta, .task-dialog-info) .task-due:not(.warn, .bad) { background: var(--md-container); color: var(--muted); }
+:is(.task-meta, .task-dialog-info) .task-due:not(.warn, .bad) { background: var(--color-hover); color: var(--muted); }
 .task-dialog-info > .field, .task-dialog-label, .task-dialog-description .field { color: var(--muted); }
 .task-dialog-info > .field > :is(input, select), .task-dialog-description textarea { color: var(--ink); }
-.task-dialog-description { border-color: var(--md-container); }
+.task-dialog-description { border-color: var(--color-hover); }
 .task-count strong { font-variant-numeric: tabular-nums; }
-/* A card is a single link; never propagate a text decoration into its content. */
-.project-tile > a.project-card, .project-tile > a.project-card * { text-decoration: none; }
 .project-tile > a.project-card { color: var(--ink); }
-.project-tile > a.project-card:hover { background: var(--md-low); }
+.project-tile > a.project-card:hover { background: var(--color-subtle); }
 
 /* Badges and calendar: preserve status and the dashed override, not just color. */
 :is(.project-status, .tag) {
-    background: var(--md-low);
+    background: var(--color-subtle);
     color: var(--muted);
-    border-radius: var(--md-pill);
+    border-radius: var(--radius-full);
 }
-.sample-badge { background: var(--md-container); color: var(--muted); }
-.tag.good, .project-status.done { background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); }
-.tag.warn { background: var(--md-warning-container); color: var(--md-on-warning-container); }
-.tag.bad { background: var(--md-error-container); color: var(--md-error); }
-.schedule-window { background: var(--md-low); border-radius: var(--md-shape-md); }
-.schedule-window:hover { background: var(--md-container); }
-.schedule-window:has(input:checked) { background: var(--md-primary-container); }
-.schedule-window:has(input:checked) .meeting-date strong { color: var(--md-primary); }
-.schedule-window:has(input:focus-visible) { outline: 2px solid var(--md-primary); outline-offset: -2px; }
-.schedule-window input { accent-color: var(--md-primary); }
-.calendar-arrows { background: var(--md-low); border-radius: var(--md-shape-sm); }
-.calendar-arrows > :is(button, select) { background: transparent; border-radius: var(--md-shape-sm); }
+.sample-badge { background: var(--color-hover); color: var(--muted); }
+.tag.good, .project-status.done { background: var(--color-success-bg); color: var(--color-success-ink); }
+.tag.warn { background: var(--color-warning-bg); color: var(--color-warning-ink); }
+.tag.bad { background: var(--color-error-bg); color: var(--error); }
+.schedule-window { background: var(--color-subtle); border-radius: var(--radius-card); }
+.schedule-window:hover { background: var(--color-hover); }
+.schedule-window:has(input:checked) { background: var(--color-brand-quiet); box-shadow: inset 0 0 0 1px var(--color-brand-edge); }
+.schedule-window:has(input:checked) .meeting-date strong { color: var(--color-brand); }
+.schedule-window:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+input[name="schedule-window"] { accent-color: var(--color-brand); }
+.calendar-arrows { background: var(--color-subtle); border-radius: var(--radius-control); }
+.calendar-arrows > :is(button, select) { background: transparent; border-radius: var(--radius-control); }
 .calendar .slot, .calendar .slot:active, .legend i { border-radius: 3px; }
-.calendar .slot { --fill: var(--md-bright); --state-ink: var(--ink); border-color: var(--line); }
-.calendar .slot:disabled { background: var(--md-low); }
+.calendar .slot { --fill: var(--color-surface); --state-ink: var(--ink); border-color: var(--line); }
+.calendar .slot:disabled { background: var(--color-subtle); }
 .calendar .slot:focus-visible { outline-offset: -3px; }
-.legend .free { background: var(--md-tertiary-container); }
-.calendar .slot.free { --fill: var(--md-tertiary-container); }
-.calendar .slot.group-free { --fill: #bbdcca; }
-.legend .group-free { background: #bbdcca; }
+.legend .free { background: var(--availability-own); }
+.calendar .slot.free { --fill: var(--availability-own); }
+.calendar .slot.group-free { --fill: var(--availability-team); }
+.legend .group-free { background: var(--availability-team); }
 .calendar .slot.override { border-color: var(--override-line); }
-.availability-tone[data-level="0"] { --availability: var(--md-bright); }
-.availability-tone[data-level="1"] { --availability: #f2eef7; }
-.availability-tone[data-level="2"] { --availability: #e7e0f1; }
-.availability-tone[data-level="3"] { --availability: #d8cde9; }
-.availability-tone[data-level="4"] { --availability: #c5b6db; }
+.availability-tone[data-level="0"] { --availability: var(--color-surface); }
+.availability-tone[data-level="1"] { --availability: var(--availability-1); }
+.availability-tone[data-level="2"] { --availability: var(--availability-2); }
+.availability-tone[data-level="3"] { --availability: var(--availability-3); }
+.availability-tone[data-level="4"] { --availability: var(--availability-4); }
 .calendar .slot.availability-tone { --fill: var(--availability); }
 .legend .availability-tone { background: var(--availability); }
 
 /* Opaque surfaces for sticky table headers and the existing menus/top layer. */
-.file-table th { background: var(--md-low); color: var(--md-on-secondary-container); }
-.resource-glyph { color: var(--muted); }
+.file-table th { background: var(--color-subtle); color: var(--color-ink-soft); }
+#fileSearch { background: var(--color-subtle); }
+#fileSearch:focus { background: var(--color-surface); }
+.file-table tbody tr:hover, .file-table tbody tr:focus-within { background: var(--color-subtle); }
+.file-table tbody td time { color: var(--muted); }
+.resource-glyph { border-radius: var(--radius-control); color: var(--color-ink-soft); background: var(--color-subtle); }
+.resource-glyph[data-resource="link"] { color: var(--color-brand-ink); background: var(--color-brand-quiet); }
+.resource-glyph[data-resource="pdf"] { color: var(--error); background: var(--color-error-bg); }
 .resource-name a { text-wrap: pretty; }
 .resource-name a:hover { text-decoration: underline; }
 .action-popover {
-    background: var(--md-bright);
+    background: var(--color-surface);
     color: var(--ink);
-    border-radius: var(--md-shape-md);
-    box-shadow: var(--md-elevation-1);
-    border-color: var(--md-container);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-menu);
+    border-color: var(--color-hover);
 }
-:is(.action-popover-body, .account-menu-section) > :is(button, select) { background: transparent; color: var(--ink); border-radius: var(--md-shape-sm); }
+:is(.action-popover-body, .account-menu-section) > :is(button, select) { background: transparent; color: var(--ink); border-radius: var(--radius-control); }
 :is(.action-popover-body, .account-menu-section) > button.danger { color: var(--error); }
 :is(.action-popover-body, .account-menu-section) > button:disabled { color: var(--muted); }
 @media (hover: hover) {
-    :is(.action-popover-body, .account-menu-section) > :is(button, select):hover:not(:disabled) { background: var(--md-low); }
+    :is(.action-popover-body, .account-menu-section) > :is(button, select):hover:not(:disabled) { background: var(--color-subtle); }
 }
-:is(.action-popover-body, .account-menu-section) > :is(button, select):active:not(:disabled) { background: var(--md-high); }
-#accountLanguages button[aria-current="true"] { color: var(--md-on-primary-container); }
-#toast { background: var(--md-inverse); color: var(--md-on-inverse); border-radius: var(--md-shape-md); box-shadow: var(--md-elevation-2); }
-#toast.error { background: var(--md-error-container); color: var(--md-error); }
+:is(.action-popover-body, .account-menu-section) > :is(button, select):active:not(:disabled) { background: var(--color-pressed); }
+#accountLanguages button[aria-current="true"] { color: var(--color-brand-ink); }
+#toast { background: var(--color-inverse); color: var(--color-on-inverse); border-radius: var(--radius-card); box-shadow: var(--shadow-dialog); }
+#toast.error { background: var(--color-error-bg); color: var(--error); }
+
+#assistantLoading:not([hidden]) { display: inline-flex; align-items: center; gap: var(--space-2); }
+#assistantLoading:not([hidden])::before {
+    content: "";
+    width: 11px;
+    height: 11px;
+    flex: none;
+    border: 2px solid var(--color-brand-edge);
+    border-inline-start-color: var(--color-brand);
+    border-radius: var(--radius-full);
+}
 
 @media (prefers-reduced-motion: no-preference) {
-    button, .project-card {
-        transition: background-color var(--md-motion), color var(--md-motion),
-            border-color var(--md-motion), border-radius var(--md-motion), box-shadow var(--md-motion);
+    button, .project-card, .schedule-window, #fileSearch {
+        transition: background-color var(--motion-control), color var(--motion-control),
+            border-color var(--motion-control), border-radius var(--motion-control), box-shadow var(--motion-control);
     }
+    .action-popover:popover-open[data-positioned], dialog[open], #toast.show {
+        animation: surface-enter var(--time-enter) var(--ease-ui);
+    }
+    #assistantLoading:not([hidden])::before { animation: ai-busy .8s linear infinite; }
 }
+@keyframes surface-enter { from { opacity: .68; } to { opacity: 1; } }
+@keyframes ai-busy { to { transform: rotate(1turn); } }

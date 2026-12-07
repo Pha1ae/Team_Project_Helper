@@ -20,8 +20,8 @@ const opt = (values, selected) =>
   values
     .map((v) => `<option value="${E(v)}" ${v === selected ? 'selected' : ''}>${E(tr(v))}</option>`)
     .join('');
-const btn = (label, act, id = '', cls = 'secondary small') =>
-  `<button type="button" class="${cls}" data-act="${act}" data-id="${E(id)}">${E(label)}</button>`;
+const btn = (label, act, id = '', cls = '') =>
+  `<button type="button" ${cls ? `class="${cls}" ` : ''}data-act="${act}" data-id="${E(id)}">${E(label)}</button>`;
 const blank = (s) => `<div class="blank">${E(tr(s))}</div>`;
 const byId = (xs, id) => xs.find((x) => x.id === id);
 function toast(s, error = false) {
@@ -32,8 +32,6 @@ function toast(s, error = false) {
   toastTimer = setTimeout(() => (t.className = ''), 3800);
 }
 
-const heading = (title, action = '') => `<div class="panelhead"><h2>${title}</h2>${action}</div>`;
-
 const homeCardHeader = (title, action = '') => `<header class="home-card-header"><h2>${E(title)}</h2>${action}</header>`;
 
-export { $, E, opt, btn, blank, byId, toast, heading, homeCardHeader };
+export { $, E, opt, btn, blank, byId, toast, homeCardHeader };

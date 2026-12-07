@@ -10,15 +10,15 @@
 
 <body class="workspace-page">
     <aside class="sidebar">
-        <div class="sidebar-wordmark"><b class="tp-mark">TP</b><span>Team Project Helper</span></div>
+        <div class="sidebar-wordmark"><b class="tp-mark" aria-hidden="true">TP</b><span title="Team Project Helper">Team Project Helper</span></div>
         <div class="workspace-heading">
-            <a class="project-back" href="/"><span aria-hidden="true">←</span>
+            <a class="project-back" href="/">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8H3m4-4L3 8l4 4"/></svg>
                 <span data-i18n="프로젝트 목록으로">프로젝트 목록으로</span>
             </a>
-            <h2 id="projectName"></h2>
         </div>
         <nav id="nav">
-            <button type="button" data-page="home" class="active" aria-current="page">
+            <button type="button" data-page="home" aria-current="page">
                 <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24">
                         <path d="m3 10 9-7 9 7v10H3z" />
                         <path d="M9 20v-6h6v6" />
@@ -84,8 +84,10 @@
     </aside>
     <main>
         <header>
-            <div>
+            <div class="workspace-path">
+                <span id="projectName"></span>
                 <span class="project-status sample-badge" id="workspaceSample" hidden data-i18n="예시 프로젝트">예시 프로젝트</span>
+                <span class="workspace-path-separator" aria-hidden="true">/</span>
                 <h1 id="heading">프로젝트 홈</h1>
             </div>
             <span id="sync" class="connection" data-state="connecting" role="status"><span class="connection-dot" aria-hidden="true"></span><span class="figma-visually-hidden" id="syncLabel" data-i18n="연결 중">연결 중</span></span>
@@ -110,7 +112,7 @@
                 <div id="modalBody"></div>
                 <p class="error" id="modalError" role="alert"></p>
             </div>
-            <div class="modalfoot"><button type="button" class="secondary" id="cancelModal"
+            <div class="modalfoot"><button type="button" id="cancelModal"
                     data-i18n="취소">취소</button><button class="primary" id="modalSubmit" type="submit"
                     data-i18n="저장">저장</button></div>
         </form>

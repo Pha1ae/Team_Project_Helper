@@ -1,0 +1,81 @@
+/* Team Project Helper – light workspace tokens. No component rules here. */
+:root {
+    color-scheme: light;
+
+    /* Surfaces and text */
+    --color-canvas: #f7f8fb;
+    --color-surface: #fff;
+    --color-rail: #f0f1f5;
+    --color-subtle: #f4f5f9;
+    --color-hover: #eef0f6;
+    --color-pressed: #e6e9f2;
+    --ink: #252739;
+    --muted: #555e72;
+    --color-ink-soft: #394153;
+    --line: #e0e4ed;
+    --color-surface-edge: #e8eaf1;
+    --color-control-edge: #9ca6b7;
+    --color-inverse: #272b3b;
+    --color-on-inverse: #fff;
+    --color-scrim: rgb(27 30 45 / 39%);
+
+    /* Brand, focus and semantic states */
+    --color-brand: #5143aa;
+    --color-on-brand: #fff;
+    --color-brand-quiet: #eeebf9;
+    --color-brand-wash: #f5f3fd;
+    --color-brand-ink: #413485;
+    --color-brand-edge: #c0b6ed;
+    --color-focus: var(--color-brand);
+    --color-success-bg: #e5f2eb;
+    --color-success-ink: #235b45;
+    --color-success-mark: #327453;
+    --color-warning-bg: #fff1d8;
+    --color-warning-ink: #755000;
+    --color-warning-mark: #92600f;
+    --error: #982e46;
+    --color-error-bg: #fbecef;
+    --override-line: var(--color-brand);
+    --availability-own: #e3efe9;
+    --availability-team: #b8dcc8;
+    --availability-1: #f3f0fb;
+    --availability-2: #e8e2f7;
+    --availability-3: #d9cef1;
+    --availability-4: #c9b9e6;
+
+    /* Typography – retain the validated text and line box sizes */
+    --font-ui: system-ui, 'Segoe UI', 'Malgun Gothic', sans-serif;
+    --type-body: 14px;
+    --type-body-leading: 1.5;
+    --type-page: 1.8rem;
+    --type-section: 1.22rem;
+    --type-card-title: 1.14rem;
+    --type-item: 1rem;
+    --type-muted: .85rem;
+    --type-metric: 34px;
+    --weight-regular: 400;
+    --weight-emphasis: 600;
+    --weight-title: 650;
+
+    /* Spacing and discrete shapes */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --pane-gap: clamp(8px, 1.7dvh, 18px);
+    --pane-pad: clamp(10px, 2.15dvh, 23px);
+    --radius-control: 7px;
+    --radius-card: 10px;
+    --radius-panel: 13px;
+    --radius-dialog: 16px;
+    --radius-full: 999px;
+
+    /* Elevation and motion */
+    --shadow-menu: 0 1px 3px rgb(27 32 54 / 9%), 0 7px 20px rgb(27 32 54 / 10%);
+    --shadow-dialog: 0 3px 12px rgb(27 32 54 / 12%), 0 18px 44px rgb(27 32 54 / 16%);
+    --ease-ui: cubic-bezier(.2, .7, .2, 1);
+    --time-control: 140ms;
+    --time-enter: 160ms;
+    --time-page-ms: 150; /* Web Animations consumes milliseconds as a number. */
+    --motion-control: var(--time-control) var(--ease-ui);
+}

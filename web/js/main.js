@@ -30,6 +30,7 @@ const pages = {
 };
 
 let dateNeedsRender = false;
+let pageEntrance;
 
 function render() {
   if (!data) return;
@@ -50,7 +51,6 @@ function render() {
   document.body.dataset.page = view.page;
   document.querySelectorAll('#nav button').forEach((button) => {
     const active = button.dataset.page === view.page;
-    button.classList.toggle('active', active);
     if (active) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   });
@@ -68,11 +68,23 @@ function render() {
 }
 
 function go(page) {
+  const changed = view.page !== page;
   view.page = page;
   sessionStorage.setItem(projectStorageKey('page'), page);
   render();
-  $('#workspaceBody').scrollTo(0, 0);
+  const workspace = $('#workspaceBody');
+  workspace.scrollTo(0, 0);
   window.scrollTo(0, 0);
+  if (changed) {
+    pageEntrance?.cancel();
+    if (workspace.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const style = getComputedStyle(workspace);
+      pageEntrance = workspace.animate([{ opacity: .9 }, { opacity: 1 }], {
+        duration: Number(style.getPropertyValue('--time-page-ms')),
+        easing: style.getPropertyValue('--ease-ui').trim(),
+      });
+    }
+  }
 }
 
 function showWeek(week, control = '#weekSelect') {
@@ -298,7 +310,9 @@ async function start() {
     view.isSample = metadata.isSample === true;
     const builtIn = metadata.id === 'default' || view.isSample;
     const projectName = builtIn ? tr(metadata.name) : metadata.name;
-    $('#projectName').textContent = projectName;
+    const name = $('#projectName');
+    name.textContent = projectName;
+    name.title = projectName;
     document.title = projectName;
     view.actor = metadata.actor;
     const invite = $('#inviteMember');

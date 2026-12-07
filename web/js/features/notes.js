@@ -27,7 +27,7 @@ function noteReader(note) {
   if (!note) return '';
   return `<article class="note-reader">
     <header class="note-reader-heading">
-      ${btn(tr('기록 목록으로'), 'note-list', '', 'secondary notes-back')}
+      ${btn(tr('기록 목록으로'), 'note-list', '', 'notes-back')}
       <div class="note-title">
         <h2 id="noteDetailTitle" tabindex="-1">${E(note.title)}</h2>
         <p class="note-byline"><time datetime="${E(note.date)}">${E(note.date)}</time> · ${E(tr(note.author))}</p>
