@@ -1,3 +1,4 @@
+import { actionMenu, dangerMenuItem, menuItem } from '../core/action-popover.js';
 import { projectFile } from '../core/project-paths.js';
 import { short } from '../core/dates.js';
 import { tr } from '../i18n.js';
@@ -37,7 +38,7 @@ function files() {
     ).join('')}</select>
     ${btn(tr('+ 자료 추가'), 'new-file', '', 'primary')}
     </div>
-    <div class="file-table-wrap" id="fileGroups" data-scroll-area="files">${fileRows(search)}</div>`;
+    <div class="file-table-wrap"><div class="file-table-scroll" id="fileGroups" data-scroll-area="files">${fileRows(search)}</div></div>`;
 }
 function fileRows(query) {
   const normalized = query.trim().toLowerCase();
@@ -61,9 +62,8 @@ function fileRows(query) {
             ${entries.length > 1 ? `<small>${tr('버전')} ${version} / ${entries.length}</small>` : ''}
           </div></div></td>
         <td>${E(type)}</td><td>${E(tr(f.author))}</td><td><time datetime="${E(f.created.slice(0, 10))}">${E(short(f.created.slice(0, 10)))}</time></td>
-        <td><details class="task-menu file-menu"><summary aria-label="${E(tr('자료 옵션') + ': ' + f.title)}">⋯</summary>
-          <div>${btn(tr('+ 수정본 추가'), 'revision', id, 'file-action')}${btn(tr('삭제'), 'delete-file', f.id, 'file-action')}</div>
-        </details></td>
+        <td>${actionMenu(`file-actions-${f.id}`, tr('자료 옵션') + ': ' + f.title,
+          menuItem(tr('+ 수정본 추가'), { act: 'revision', id, icon: 'revision' }) + dangerMenuItem(tr('삭제'), { act: 'delete-file', id: f.id }))}</td>
       </tr>`;
     }));
   if (!rows.length) return blank(tr('검색 결과 또는 등록된 자료가 없습니다.'));

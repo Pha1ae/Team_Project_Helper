@@ -1,5 +1,6 @@
+import { bindAccountMenu } from './core/account-menu.js';
 import { projectApi, projectStorageKey } from './core/project-paths.js';
-import { locale, languageKey, tr } from './i18n.js';
+import { locale, tr } from './i18n.js';
 import { action, request } from './core/api.js';
 import { weekDate } from './core/dates.js';
 import { bindModal, field, input, openModal, val } from './core/dialog.js';
@@ -93,10 +94,14 @@ async function clickSlot(button) {
   const h = Number(hour);
   const { actor, week, mode } = view;
   if (mode === 'mine') {
+    const focused = document.activeElement === button;
     await action('availability', {
       slot: id,
       available: !avail(actor, week, d, h),
     });
+    if (focused && !button.isConnected && document.activeElement === document.body && view.page === 'schedule' && view.week === week && view.mode === mode) {
+      $(`.slot[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+    }
   } else if (allAvail(week, d, h)) {
     meetingDialog(id.split('|')[0], h);
   } else {
@@ -134,8 +139,10 @@ const clickHandlers = {
     const selected = [...document.querySelectorAll('[data-act="select-note"]')].find((b) => b.dataset.id === view.noteId);
     selected?.focus();
   },
-  'book-window': (id) => {
-    const [date, start] = id.split('|');
+  'book-window': (_, button) => {
+    const selected = button.closest('.schedule-detail').querySelector('[name="schedule-window"]:checked');
+    if (!selected) return;
+    const [date, start] = selected.value.split('|');
     meetingDialog(date, Number(start));
   },
   'new-note': () => noteDialog(render),
@@ -152,7 +159,6 @@ const clickHandlers = {
   next: () => showWeek(view.week + 1, '[data-act=next]'),
   current: () => showWeek(currentWeek(), '[data-act=current]'),
   template: () => templateDialog(),
-  import: () => templateDialog(true),
   'reset-week': () => {
     if (confirm(tr('이 주의 변경 사항을 초기화할까요?'))) {
       return action('reset_week', { start: weekDate(view.week) });
@@ -167,12 +173,10 @@ function bindUI() {
     element.textContent = tr(element.dataset.i18n);
   }
   $('#closeModal').setAttribute('aria-label', tr('닫기'));
-  $('#language').setAttribute('aria-label', tr('언어'));
-  $('#language').value = locale;
-  $('#language').onchange = (event) => {
-    localStorage.setItem(languageKey, event.target.value);
-    reloadView();
-  };
+  bindAccountMenu({
+    languages: $('#accountLanguages'), logout: $('#logout'), forget: $('#logoutForget'), invite: $('#inviteMember'),
+    onLanguageChange: reloadView, onError: (message) => toast(tr(message), true),
+  });
   $('#nav').setAttribute('aria-label', tr('프로젝트'));
   $('#nav').addEventListener('click', (event) => {
     const button = event.target.closest('[data-page]');
@@ -184,7 +188,7 @@ function bindUI() {
   });
 
   const content = $('#content');
-  bindActionPopovers(content);
+  bindActionPopovers(document.body);
   content.addEventListener('input', (event) => {
     if (event.target.id === 'fileSearch') updateFileSearch(event.target.value);
   });
@@ -204,6 +208,9 @@ function bindUI() {
       } else if (field.id === 'calendarMode') {
         view.mode = field.value;
         render();
+      } else if (field.name === 'schedule-window' && field.checked) {
+        view.scheduleWindow = field.value;
+        field.closest('.schedule-detail').querySelector('[data-act="book-window"]').disabled = false;
       } else if (field.dataset.change === 'attendance') {
         await action('attendance', { id: field.dataset.id, status: field.value });
       }
@@ -218,8 +225,6 @@ function bindUI() {
     const { act, id } = button.dataset;
     const popover = button.closest('.action-popover');
     if (popover) closeActionPopover(popover, true);
-    const menu = button.closest('.task-menu[open]');
-    if (menu) { menu.open = false; menu.querySelector('summary').focus(); }
     try {
       if (Object.hasOwn(clickHandlers, act)) {
         await clickHandlers[act](id, button);
@@ -298,24 +303,31 @@ async function start() {
     view.actor = metadata.actor;
     const invite = $('#inviteMember');
     invite.hidden = !metadata.isOwner || view.isSample;
+    $('#workspaceAccountProject').hidden = invite.hidden;
     $('#workspaceSample').hidden = !view.isSample;
-    invite.onclick = () => openModal(
-      tr('팀원 초대'),
-      field(tr('이메일'), input('inviteEmail', '', 'email', true)),
-      async () => {
-        await request(projectApi('invite'), { email: val('inviteEmail') });
-        toast(tr('초대 이메일을 보냈습니다.'));
-        await sync();
-      },
-      tr('초대 보내기'),
-    );
+    invite.onclick = () => {
+      closeActionPopover($('#workspaceAccount'), true);
+      openModal(
+        tr('팀원 초대'),
+        field(tr('이메일'), input('inviteEmail', '', 'email', true)),
+        async () => {
+          await request(projectApi('invite'), { email: val('inviteEmail') });
+          toast(tr('초대 이메일을 보냈습니다.'));
+          await sync();
+        },
+        tr('초대 보내기'),
+      );
+    };
     setProject(project, { notify: false });
     const member = tr(view.actor);
-    $('#memberAvatar').textContent = member.split(/\s+/).at(-1).slice(0, 1);
-    $('#currentMember').textContent = member;
+    const role = tr(view.isSample ? '예시 프로젝트 역할' : '프로젝트 멤버');
     $('#sideMember').textContent = member;
-    $('#sideAvatar').textContent = $('#memberAvatar').textContent;
-    $('#activeMember').hidden = false;
+    $('#sideMemberRole').textContent = role;
+    $('#sideAvatar').textContent = member.split(/\s+/).at(-1).slice(0, 1);
+    $('#workspaceEmail').textContent = metadata.email;
+    const accountToggle = $('#workspaceAccountToggle');
+    accountToggle.setAttribute('aria-label', `${tr('계정 옵션')}: ${member} · ${role}`);
+    accountToggle.hidden = false;
     render();
     await sync();
     setInterval(sync, 2000);

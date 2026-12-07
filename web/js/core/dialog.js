@@ -5,15 +5,23 @@ let saveModal = null;
 let modalEpoch = 0;
 let busy = false;
 
-function openModal(title, html, save, label = tr('저장')) {
+function openModal(title, html, save, label = tr('저장'), { variant = '', headerActions = '' } = {}) {
   modalEpoch++;
-  $('#modalTitle').textContent = title;
+  const modal = $('#modal');
+  modal.dataset.variant = variant;
+  const actions = $('#modalHeaderActions');
+  actions.innerHTML = headerActions;
+  actions.hidden = !headerActions;
+  const heading = $('#modalTitle');
+  heading.textContent = title;
+  heading.title = variant === 'task' ? title : '';
   $('#modalBody').innerHTML = html;
   $('#modalError').textContent = '';
   $('#modalSubmit').textContent = label;
   $('#modalSubmit').disabled = false;
   saveModal = save;
-  $('#modal').showModal();
+  modal.showModal();
+  $('#modalContent').scrollTop = 0;
 }
 function closeModal() {
   modalEpoch++;

@@ -12,17 +12,26 @@
   <main class="picker-content" id="projectHome" hidden>
     <div class="picker-masthead">
       <span class="picker-wordmark"><b class="tp-mark">TP</b><span>Team Project Helper</span></span>
-      <details class="task-menu picker-account" id="pickerAccount">
-        <summary id="pickerAccountToggle" aria-label="Account options"><span id="pickerAvatar" aria-hidden="true"></span></summary>
-        <div class="picker-account-panel">
-          <strong id="pickerMember"></strong>
-          <select id="pickerLanguage" class="language-select" aria-label="Language">
-            <option value="ko">한국어</option><option value="en">English</option>
-          </select>
-          <button type="button" class="picker-change" id="logout" data-i18n="로그아웃">로그아웃</button>
-          <button type="button" class="picker-change" id="logoutForget" data-i18n="브라우저 기억 해제 및 로그아웃">브라우저 기억 해제 및 로그아웃</button>
+      <div class="picker-account">
+        <button type="button" id="pickerAccountToggle" popovertarget="pickerAccount" aria-label="Account options"><span id="pickerAvatar" aria-hidden="true"></span></button>
+        <div id="pickerAccount" class="action-popover picker-account-panel" popover>
+          <div class="action-popover-body">
+            <div class="account-menu-identity">
+              <strong id="pickerMember"></strong>
+            </div>
+            <div id="accountLanguages" class="account-menu-section" role="group"></div>
+            <div class="account-menu-section">
+              <button type="button" id="logout" data-i18n="로그아웃">로그아웃</button>
+              <button type="button" id="logoutForget" aria-labelledby="logoutForgetLabel" aria-describedby="logoutForgetHelp">
+                <span class="menu-item-copy">
+                  <span id="logoutForgetLabel" data-i18n="이 기기에서 로그아웃">이 기기에서 로그아웃</span>
+                  <small id="logoutForgetHelp" data-i18n="이 브라우저에 저장된 로그인 기억을 지웁니다.">이 브라우저에 저장된 로그인 기억을 지웁니다.</small>
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
-      </details>
+      </div>
     </div>
 
     <header class="picker-heading">
@@ -49,7 +58,7 @@
     <form id="projectForm">
       <div class="modalhead">
         <h2 id="createTitle" data-i18n="새 프로젝트">새 프로젝트</h2>
-        <button type="button" class="plain" id="closeProjectDialog" aria-label="닫기">×</button>
+        <button type="button" class="icon-button" id="closeProjectDialog" aria-label="닫기"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg></button>
       </div>
       <label class="field"><span data-i18n="프로젝트 이름">프로젝트 이름</span>
         <input name="name" maxlength="80" required autofocus>

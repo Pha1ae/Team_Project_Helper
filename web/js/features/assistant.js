@@ -2,7 +2,7 @@ import { tr } from '../i18n.js';
 import { action, aiDraft } from '../core/api.js';
 import { field } from '../core/dialog.js';
 import { data } from '../core/state.js';
-import { $, E, opt } from '../core/ui.js';
+import { $, E, opt, homeCardHeader } from '../core/ui.js';
 import { hour } from '../core/dates.js';
 
 let sourceNote = null;
@@ -11,6 +11,29 @@ let running = false;
 let saving = false;
 let transcript = [];
 const selected = (row) => row.querySelector('.include').checked;
+
+const nativeAutoGrow = CSS.supports('field-sizing', 'content');
+
+function resizeAssistantInput(input) {
+  if (nativeAutoGrow || !input.clientWidth) return;
+  const content = input.closest('.home-card-content');
+  const scrollTop = content.scrollTop;
+  input.style.height = '0px';
+  input.style.height = `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`;
+  content.scrollTop = scrollTop;
+}
+
+function setAssistantInput(value, focus = false) {
+  const input = $('#assistantInput');
+  input.value = value;
+  resizeAssistantInput(input);
+  if (focus) {
+    input.focus({ preventScroll: true });
+    const content = input.closest('.home-card-content');
+    const delta = input.getBoundingClientRect().top - content.getBoundingClientRect().top;
+    if (delta < 0 || delta + input.clientHeight > content.clientHeight) content.scrollTop += delta - 4;
+  }
+}
 
 function renderChat() {
   $('#assistantChat').innerHTML = transcript
@@ -158,7 +181,7 @@ async function send(event) {
     $('#draftItems').innerHTML = parts.join('');
     $('#assistantReview').hidden = !parts.length;
     revision = envelope.revision;
-    $('#assistantInput').value = '';
+    setAssistantInput('');
     sourceNote = null;
     sourceBadge();
   } catch (error) {
@@ -234,38 +257,53 @@ export function showAssistant(visible) {
   mount.hidden = !visible;
   if (!visible || mount.childElementCount) return;
   mount.innerHTML = `
-    <h2><span class="assistant-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 1c.8 6.1 4.9 10.2 11 11-6.1.8-10.2 4.9-11 11C11.2 16.9 7.1 12.8 1 12 7.1 11.2 11.2 7.1 12 1Z"/></svg></span>${tr('프로젝트 AI')}</h2>
-    <p class="muted">${tr('프로젝트 자료를 바탕으로 다음 업무를 정리합니다.')}</p>
-    <div class="assistant-prompts">
-      <button type="button" data-prompt="프로젝트 브리핑과 현재 진행 상황을 요약해 주세요.">${tr('진행 요약')}</button>
-      <button type="button" data-prompt="이번 주 회의와 준비 사항을 정리해 주세요.">${tr('회의 준비')}</button>
-      <button type="button" data-prompt="남은 업무와 마감일을 정리해 주세요.">${tr('남은 업무')}</button>
+    ${homeCardHeader(tr('프로젝트 AI'))}
+    <div class="home-card-content assistant-workspace">
+      <div class="assistant-prompts">
+        <button type="button" data-prompt="프로젝트 브리핑과 현재 진행 상황을 요약해 주세요.">${tr('진행 요약')}</button>
+        <button type="button" data-prompt="이번 주 회의와 준비 사항을 정리해 주세요.">${tr('회의 준비')}</button>
+        <button type="button" data-prompt="남은 업무와 마감일을 정리해 주세요.">${tr('남은 업무')}</button>
+      </div>
+      <div id="assistantChat" class="assistant-chat" aria-live="polite"></div>
+      <form id="assistantComposer">
+        <div id="assistantSource" class="row notice" hidden>
+          <span>${tr('선택한 회의 기록')}: <strong id="assistantSourceTitle"></strong></span>
+          <button id="removeAssistantSource" type="button" class="secondary small">${tr('제거')}</button>
+        </div>
+        <div class="assistant-input-group">
+          <label for="assistantInput" class="figma-visually-hidden">${tr('AI에게 요청')}</label>
+          <textarea id="assistantInput" maxlength="16000" rows="2" placeholder="${E(tr('프로젝트에 대해 무엇이든 물어보세요.'))}"></textarea>
+          <div class="assistant-input-actions">
+            <span class="assistant-loading muted" id="assistantLoading" role="status" hidden>${tr('AI 처리 중…')}</span>
+            <button type="submit" id="sendAssistant" class="primary assistant-send" aria-label="${E(tr('AI에게 요청'))}" title="${E(tr('AI에게 요청'))}">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3m-4 4 4-4 4 4"/></svg>
+            </button>
+          </div>
+        </div>
+      </form>
+      <form id="assistantReview" class="assistant-review" hidden>
+        <p><strong>${tr('저장 전 확인')}</strong> · ${tr('선택한 항목만 저장합니다.')}</p>
+        <div id="draftItems"></div>
+        <button type="submit" id="applyDraft" class="primary">${tr('선택한 항목 적용')}</button>
+      </form>
+      <p id="assistantStatus" role="status" aria-live="polite" hidden></p>
     </div>
-    <div id="assistantChat" class="assistant-chat" aria-live="polite"></div>
-    <form id="assistantComposer">
-      <div id="assistantSource" class="row notice" hidden>
-        <span>${tr('선택한 회의 기록')}: <strong id="assistantSourceTitle"></strong></span>
-        <button id="removeAssistantSource" type="button" class="secondary small">${tr('제거')}</button>
-      </div>
-      <label class="field"><span class="figma-visually-hidden">${tr('AI에게 요청')}</span><textarea id="assistantInput" maxlength="16000" rows="3" placeholder="${E(tr('프로젝트에 대해 무엇이든 물어보세요.'))}"></textarea></label>
-      <div class="row assistant-composer-row">
-        <span class="assistant-loading" id="assistantLoading" role="status" hidden><span aria-hidden="true"></span>${tr('AI 처리 중…')}</span>
-        <button type="submit" id="sendAssistant" class="primary">${tr('AI에게 요청')}</button>
-      </div>
-    </form>
-    <form id="assistantReview" class="assistant-review" hidden>
-      <p><strong>${tr('저장 전 확인')}</strong> · ${tr('선택한 항목만 저장합니다.')}</p>
-      <div id="draftItems"></div>
-      <button type="submit" id="applyDraft" class="primary">${tr('선택한 항목 적용')}</button>
-    </form>
-    <p id="assistantStatus" role="status" aria-live="polite" hidden></p>
-    <footer class="assistant-foot"><small>${tr('Gemini · 프로젝트 정보 기반')} · ${tr('입력과 필요한 프로젝트 정보가 Gemini로 전송됩니다.')}</small></footer>`;
+    <footer class="home-card-footer"><small>${tr('입력과 필요한 프로젝트 정보가 Gemini로 전송됩니다.')}</small></footer>`;
+  if (!nativeAutoGrow) {
+    const input = $('#assistantInput');
+    input.addEventListener('input', () => resizeAssistantInput(input));
+    let lastWidth = 0;
+    new ResizeObserver(([entry]) => {
+      const { width } = entry.contentRect;
+      if (width === lastWidth) return;
+      lastWidth = width;
+      resizeAssistantInput(input);
+    }).observe(input.parentElement);
+  }
   mount.querySelectorAll('[data-prompt]').forEach((button) => {
     button.onclick = () => {
       if (running || saving) return;
-      const field = $('#assistantInput');
-      field.value = tr(button.dataset.prompt);
-      field.focus();
+      setAssistantInput(tr(button.dataset.prompt), true);
     };
   });
   $('#assistantComposer').onsubmit = send;
@@ -278,13 +316,9 @@ export function showAssistant(visible) {
 }
 
 export function prepareAssistant(note = null) {
-  const field = $('#assistantInput');
   if (running || saving) return;
   sourceNote = note;
-  if (note) {
-    field.value = tr('이 회의 기록을 정리하고 다음 업무와 회의 일정을 제안해 주세요.');
-  }
   sourceBadge();
-  field.focus();
-  $('#assistantMount').scrollIntoView({ block: 'start' });
+  const text = note ? tr('이 회의 기록을 정리하고 다음 업무와 회의 일정을 제안해 주세요.') : $('#assistantInput').value;
+  setAssistantInput(text, true);
 }

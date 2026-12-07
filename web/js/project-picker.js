@@ -1,7 +1,9 @@
+import { bindAccountMenu } from './core/account-menu.js';
+import { actionMenu, dangerMenuItem, menuItem, bindActionPopovers, closeActionPopover } from './core/action-popover.js';
 import { request } from './core/api.js';
-import { loginPage, projectApi, projectPage } from './core/project-paths.js';
+import { projectApi, projectPage } from './core/project-paths.js';
 import { $, E } from './core/ui.js';
-import { languageKey, locale, tr } from './i18n.js';
+import { locale, tr } from './i18n.js';
 
 const list = $('#projectList');
 const feedback = $('#pickerFeedback');
@@ -85,13 +87,14 @@ function projectCard(project) {
     </div>`;
   tile.append(card);
   if (project.canManage) {
-    const menu = document.createElement('details');
-    menu.className = 'task-menu project-card-menu';
-    menu.innerHTML = `<summary aria-label="${E(tr('프로젝트 옵션') + ': ' + title)}">⋯</summary>
-      <div><button type="button">${E(tr('수정'))}</button><button type="button" class="danger">${E(tr('삭제'))}</button></div>`;
-    const [edit, remove] = menu.querySelectorAll('button');
-    edit.onclick = () => { menu.open = false; openProjectForm(project); };
-    remove.onclick = () => removeProject(project, menu, remove);
+    const menu = document.createElement('div');
+    menu.className = 'project-card-menu';
+    menu.innerHTML = actionMenu(`project-actions-${project.id}`, tr('프로젝트 옵션') + ': ' + title,
+      menuItem(tr('수정'), { icon: 'edit' }) + dangerMenuItem(tr('삭제')));
+    const popover = menu.querySelector('.action-popover');
+    const [edit, remove] = popover.querySelectorAll('button');
+    edit.onclick = () => { closeActionPopover(popover, true); openProjectForm(project); };
+    remove.onclick = () => removeProject(project, popover, remove);
     tile.append(menu);
   }
   return tile;
@@ -111,7 +114,7 @@ async function removeProject(project, menu, button) {
     (project.isSample ? $('#createSample') : $('#openProject')).focus();
     showFeedback(tr(project.isSample ? '예시 프로젝트를 삭제했습니다.' : '프로젝트를 삭제했습니다.'));
   } catch (error) {
-    menu.open = false;
+    closeActionPopover(menu, true);
     showFeedback(error.message, true);
   } finally {
     projectBusy = button.disabled = false;
@@ -219,40 +222,12 @@ async function start() {
     element.textContent = tr(element.dataset.i18n);
   }
   list.setAttribute('aria-label', tr('프로젝트'));
-  const account = $('#pickerAccount');
-  const accountToggle = $('#pickerAccountToggle');
-  accountToggle.setAttribute('aria-label', tr('계정 옵션'));
-  document.addEventListener('click', (event) => {
-    document.querySelectorAll('.picker-account[open], .project-card-menu[open]').forEach((menu) => {
-      if (!menu.contains(event.target)) menu.open = false;
-    });
+  $('#pickerAccountToggle').setAttribute('aria-label', tr('계정 옵션'));
+  bindActionPopovers(document.body);
+  bindAccountMenu({
+    languages: $('#accountLanguages'), logout: $('#logout'), forget: $('#logoutForget'),
+    onError: (message) => showFeedback(message, true),
   });
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    const menu = document.activeElement?.closest('details[open]');
-    if (menu && (menu === account || menu.classList.contains('project-card-menu'))) {
-      menu.open = false;
-      menu.querySelector('summary').focus();
-    }
-  });
-  const language = $('#pickerLanguage');
-  language.setAttribute('aria-label', tr('언어'));
-  language.value = locale;
-  language.onchange = () => {
-    localStorage.setItem(languageKey, language.value);
-    location.reload();
-  };
-  const logoutButtons = [$('#logout'), $('#logoutForget')];
-  for (const button of logoutButtons) button.onclick = async () => {
-    logoutButtons.forEach((item) => { item.disabled = true; });
-    try {
-      await request('/api/auth/logout', { keepRemembered: button.id === 'logout' });
-      location.replace(loginPage());
-    } catch (error) {
-      showFeedback(error.message, true);
-      logoutButtons.forEach((item) => { item.disabled = false; });
-    }
-  };
   $('#projectHome').hidden = false;
   bindDialog();
   bindPicker();

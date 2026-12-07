@@ -94,6 +94,16 @@ class WorkspaceTest(unittest.TestCase):
             'op': op, 'actor': actor, 'data': data,
         }, status=status, cookie=cookie)
 
+    def test_ngrok_auth_ip_limit_is_not_split_by_forwarded_prefix(self):
+        self.server.settings = replace(self.server.settings, origin=self.url.replace('http:', 'https:'),
+                                       secure=True, trust_ngrok=True)
+        for i in range(16):
+            self.request('/api/auth/code', {'email': f'visitor{i}@example.com'},
+                         headers={'X-Forwarded-For': f'198.51.100.{i + 1}, 203.0.113.7'},
+                         status=200 if i < 15 else 429)
+        self.request('/api/auth/code', {'email': 'visitor15@example.com'},
+                     headers={'X-Forwarded-For': '198.51.100.16, 203.0.113.8'})
+
     def test_login_and_session_security(self):
         self.server.settings = replace(self.server.settings, origin=self.url.replace('http:', 'https:'), secure=True)
         self.request('/api/projects', status=401)
@@ -317,6 +327,12 @@ class WorkspaceTest(unittest.TestCase):
         self.assertNotEqual(other['id'], sample['id'])
         path = '/api/projects/' + sample['id']
         other_path = '/api/projects/' + other['id']
+        metadata = self.request(path)
+        self.assertEqual(metadata['email'], OWNER)
+        self.assertEqual(metadata['actor'], '예시 팀원 A')
+        self.assertEqual(self.request(other_path, cookie=guest)['email'], GUEST)
+        self.request(path, status=404, cookie=guest)
+        self.request(path, status=401, cookie=None)
         state = self.request(path + '/state')
         other_original = self.request(other_path + '/state', cookie=guest)
         self.assertEqual(len(state['tasks']), 12)

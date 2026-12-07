@@ -1,3 +1,4 @@
+import { actionMenu, dangerMenuItem, menuItem, closeActionPopover } from '../core/action-popover.js';
 import { tr } from '../i18n.js';
 import { E, btn, blank, opt, toast, $ } from '../core/ui.js';
 import { STATES } from '../core/dates.js';
@@ -6,13 +7,25 @@ import { dueTag } from './task-metrics.js';
 import { action } from '../core/api.js';
 import { closeModal, openModal, field, input, area, select, val } from '../core/dialog.js';
 
+function taskOwner(person) {
+  const name = tr(person);
+  return `<span class="task-owner">
+    <span class="task-avatar" aria-hidden="true">${E(name.split(/\s+/).at(-1).slice(0, 1))}</span>
+    <span class="task-owner-name" title="${E(name)}">${E(name)}</span>
+  </span>`;
+}
+
 function taskCard(t) {
-  const name = tr(t.person);
   return `<article class="task">
     <button type="button" class="task-open" data-act="view-task" data-id="${E(t.id)}">
-      <strong class="task-title">${E(t.name)}</strong>
-      ${t.note ? `<span class="task-excerpt">${E(t.note)}</span>` : ''}
-      <span class="task-meta"><span class="task-owner"><span class="task-avatar" aria-hidden="true">${E(name.split(/\s+/).at(-1).slice(0, 1))}</span>${E(name)}</span>${dueTag(t)}</span>
+      <span class="task-copy">
+        <strong class="task-title">${E(t.name)}</strong>
+        ${t.note ? `<span class="task-excerpt">${E(t.note)}</span>` : ''}
+      </span>
+      <span class="task-meta">
+        ${taskOwner(t.person)}
+        ${dueTag(t)}
+      </span>
     </button>
   </article>`;
 }
@@ -33,7 +46,7 @@ function tasks() {
     const items = ts.filter((t) => t.status === s);
     return `<section class="column" data-column="${index}">
       <div class="column-head"><h2><span class="column-dot" aria-hidden="true"></span>${E(tr(s))} <span class="column-count">${items.length}</span></h2>
-      <button type="button" data-act="new-task" data-id="${E(s)}" class="column-add" aria-label="${E(tr('+ 업무 추가') + ' · ' + tr(s))}">+</button></div>
+      <button type="button" data-act="new-task" data-id="${E(s)}" class="icon-button column-add" aria-label="${E(tr('+ 업무 추가') + ' · ' + tr(s))}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 8h10M8 3v10"/></svg></button></div>
       <div class="column-items" data-scroll-area="task-column-${index}">${items.map(taskCard).join('') || blank(tr('업무 없음'))}</div>
     </section>`;
   }).join('')}</div>`;
@@ -43,26 +56,36 @@ function taskDetails(t) {
   if (!t) throw Error(tr('항목을 찾을 수 없습니다. 새로고침하세요.'));
   openModal(
     t.name,
-    `<div class="task-detail-meta">
-        <dl><div><dt>${tr('담당자')}</dt><dd>${E(tr(t.person))}</dd></div><div><dt>${tr('마감 기한')}</dt><dd>${E(t.due || tr('미정'))}</dd></div></dl>
-        <details class="task-menu"><summary aria-label="${E(tr('업무 옵션'))}">⋯</summary>
-          <div><button type="button" id="taskDetailEdit">${tr('수정')}</button><button type="button" id="taskDetailDelete">${tr('삭제')}</button></div>
-        </details>
-     </div>
-     <div class="task-detail-body"><h3>${tr('세부 사항')}</h3><p>${E(t.note || tr('설명이 없습니다.'))}</p></div>` +
-    field(tr('상태'), select('taskDetailStatus', STATES, t.status)),
+    `<div class="task-dialog-info">
+      <div class="task-dialog-field">
+        <span class="task-dialog-label">${tr('담당자')}</span>${taskOwner(t.person)}
+      </div>
+      <div class="task-dialog-field">
+        <span class="task-dialog-label">${tr('마감 기한')}</span>${dueTag(t, { includeDate: true })}
+      </div>
+      ${field(tr('상태'), select('taskDetailStatus', STATES, t.status))}
+    </div>
+    <section class="task-dialog-description task-detail-body">
+      <h3>${tr('세부 사항')}</h3>
+      <p>${E(t.note || tr('설명이 없습니다.'))}</p>
+    </section>`,
     async () => {
       const status = val('taskDetailStatus');
       if (status !== t.status) await action('task_status', { id: t.id, status });
     },
+    undefined,
+    { variant: 'task', headerActions: actionMenu('task-actions', tr('업무 옵션'),
+      menuItem(tr('수정'), { buttonId: 'taskDetailEdit', icon: 'edit' }) + dangerMenuItem(tr('삭제'), { buttonId: 'taskDetailDelete' })) },
   );
   $('#taskDetailEdit').onclick = () => {
+    closeActionPopover($('#task-actions'), true);
     closeModal();
     taskDialog(t);
   };
   $('#taskDetailDelete').onclick = async (event) => {
     if (!confirm(tr('이 항목을 삭제할까요?'))) return;
     const button = event.currentTarget;
+    closeActionPopover($('#task-actions'), true);
     button.disabled = true;
     try {
       await action('task_delete', { id: t.id });
@@ -81,9 +104,12 @@ function taskDialog(t = {}) {
   openModal(
     t.id ? tr('업무 수정') : tr('업무 추가'),
     field(tr('업무명'), input('tName', t.name, 'text', true)) +
-    `<div class="formrow">${field(tr('담당자'), select('tPerson', data.members, t.person || actor))}${field(tr('마감 기한'), input('tDue', t.due, 'date'))}</div>` +
-    field(tr('세부 사항'), area('tNote', t.note)) +
-    field(tr('상태'), select('tStatus', STATES, t.status || '할 일')),
+    `<div class="task-dialog-info">
+      ${field(tr('담당자'), select('tPerson', data.members, t.person || actor))}
+      ${field(tr('마감 기한'), input('tDue', t.due, 'date'))}
+      ${field(tr('상태'), select('tStatus', STATES, t.status || '할 일'))}
+    </div>
+    <div class="task-dialog-description">${field(tr('세부 사항'), area('tNote', t.note))}</div>`,
     async () => {
       await action('task_save', {
         id: t.id,
@@ -95,6 +121,8 @@ function taskDialog(t = {}) {
       });
       toast(tr('업무를 저장했습니다.'));
     },
+    undefined,
+    { variant: 'task' },
   );
 }
 

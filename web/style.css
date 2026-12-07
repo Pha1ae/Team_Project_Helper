@@ -1,3 +1,4 @@
-/* Debug UI. To restore Material Expressive, replace the wireframe import only. */
-@import url("./styles/wireframe.css");
+/* Active styles: layout and positioning first, visual theme last. */
+@import url("./styles/layout.css");
 @import url("./styles/action-popover.css");
+@import url("./styles/material-expressive.css");

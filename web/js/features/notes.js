@@ -1,3 +1,4 @@
+import { actionMenu, dangerMenuItem, menuItem } from '../core/action-popover.js';
 import { tr } from '../i18n.js';
 import { E, btn, blank, $, toast } from '../core/ui.js';
 import { data, view } from '../core/state.js';
@@ -32,9 +33,7 @@ function noteReader(note) {
         <p class="note-byline"><time datetime="${E(note.date)}">${E(note.date)}</time> · ${E(tr(note.author))}</p>
       </div>
       <div class="note-tools">${btn(tr('AI로 정리'), 'review-note', note.id, 'primary')}
-        <details class="task-menu note-menu"><summary aria-label="${E(tr('기록 옵션'))}">⋯</summary>
-          <div>${btn(tr('수정'), 'edit-note', note.id)}${btn(tr('삭제'), 'delete-note', note.id, 'danger small')}</div>
-        </details></div>
+        ${actionMenu('note-actions', tr('기록 옵션'), menuItem(tr('수정'), { act: 'edit-note', id: note.id, icon: 'edit' }) + dangerMenuItem(tr('삭제'), { act: 'delete-note', id: note.id }))}</div>
     </header>
     <div class="note-copy" data-scroll-area="note-${E(note.id)}">
       ${noteSections(note.body)}

@@ -1,10 +1,11 @@
-import { meetingCard, meetingsBetween } from './meetings.js';
+import { dangerMenuItem, menuItem } from '../core/action-popover.js';
+import { meetingCard, meetingsBetween, dateBadge } from './meetings.js';
 import { tr, locale } from '../i18n.js';
-import { E, btn, blank, $, toast } from '../core/ui.js';
+import { E, btn, blank, $, toast, homeCardHeader } from '../core/ui.js';
 import { END, DAYS, HOURS, weekDate, short, hour } from '../core/dates.js';
 import { data, view } from '../core/state.js';
 import { action, aiDraft } from '../core/api.js';
-import { openModal, field, input, area, val, readFile, aiButton } from '../core/dialog.js';
+import { openModal, field, input, area, val, readFile } from '../core/dialog.js';
 
 function avail(m, w, d, h) {
   const k = weekDate(w, d) + '|' + h;
@@ -49,23 +50,27 @@ function commonWindows(week) {
 function scheduleAside(week, meetings) {
   const windows = commonWindows(week);
   const configured = data.members.filter((m) => Object.hasOwn(data.templates, m)).length;
-  const first = windows[0];
+  const key = ({ date, start }) => `${date}|${start}`;
+  const selected = windows.some((window) => key(window) === view.scheduleWindow);
+  const duration = new Intl.NumberFormat(locale, { style: 'unit', unit: 'hour', unitDisplay: 'short' });
   return `<aside class="schedule-aside">
     <section class="schedule-detail" aria-label="${E(tr('팀 공통 가능 시간'))}">
-      <h2>${tr('팀 공통 가능 시간')}</h2>
+      ${homeCardHeader(tr('팀 공통 가능 시간'), `<small class="schedule-member-count">${configured}/${data.members.length}${tr('명')}</small>`)}
       <div class="schedule-detail-body" data-scroll-area="schedule-windows">
-        <p class="muted">${configured}/${data.members.length}${tr('명')} · ${tr('선택한 주')}</p>
-        ${first ? `<div class="book-first">
-          <span class="tag good">${E(short(first.date))} ${E(tr(DAYS[first.day]))}</span>
-          <strong>${hour(first.start)}–${hour(first.end)}</strong>
-          <button type="button" class="primary" data-act="book-window" data-id="${E(first.date + '|' + first.start)}" aria-label="${E(tr('회의 등록') + ' ' + hour(first.start) + '–' + hour(first.end))}">${tr('회의 등록')}</button>
-        </div>
-        ${windows.length > 1 ? `<details class="more-windows"><summary>${tr('다른 가능 시간')}</summary><ul class="common-windows">${windows.slice(1).map((w) => `<li><button type="button" data-act="book-window" data-id="${E(w.date + '|' + w.start)}"><span>${E(short(w.date))} · ${E(tr(DAYS[w.day]))}</span><strong>${hour(w.start)}–${hour(w.end)}</strong></button></li>`).join('')}</ul></details>` : ''}`
+        ${windows.length ? `<fieldset class="schedule-window-options">
+          <legend class="figma-visually-hidden">${tr('팀 공통 가능 시간')}</legend>
+          ${windows.map((window) => `<label class="schedule-window">
+            ${dateBadge(window.date)}
+            <span class="schedule-window-time"><strong>${hour(window.start)}–${hour(window.end)}</strong><small>${E(duration.format(window.end - window.start))}</small></span>
+            <input type="radio" name="schedule-window" value="${E(key(window))}" ${key(window) === view.scheduleWindow ? 'checked' : ''}>
+          </label>`).join('')}
+        </fieldset>
+        <button type="button" class="primary schedule-book" data-act="book-window" ${selected ? '' : 'disabled'}>${tr('회의 등록')}</button>`
         : blank(tr('선택한 주에 모두 가능한 시간이 없습니다.'))}
       </div>
     </section>
     <section class="schedule-detail">
-      <h2 class="aside-heading">${tr('선택한 주 회의')} <span class="tag">${meetings.length}</span></h2>
+      ${homeCardHeader(tr('선택한 주 회의'), `<small class="schedule-member-count">${meetings.length}</small>`)}
       <div class="schedule-detail-body" data-scroll-area="schedule-meetings">
         ${meetings.map((m) => meetingCard(m)).join('') || blank(tr('등록된 회의가 없습니다.'))}
       </div>
@@ -110,7 +115,7 @@ function schedule() {
               : tr(' 불가'));
         const value = off ? '' : common ? count + '/' + total : '';
         slots += `<button type="button" class="${classes}" title="${E(date + ' ' + hour(h) + (common && !off ? ' · ' + count + '/' + total : ''))}" aria-label="${E(label)}"
-          ${off ? 'disabled' : common ? `data-level="${heatLevel(count, total)}"` : ''}
+          ${off ? 'disabled' : common ? `data-level="${heatLevel(count, total)}"` : `aria-pressed="${free}"`}
           data-act="slot" data-id="${E(key)}" data-day="${d}" data-hour="${h}">${value}</button>`;
       }
       slots += '</div>';
@@ -118,8 +123,7 @@ function schedule() {
   }
   const meetings = meetingsBetween(weekDate(week), weekDate(week, 6));
   const templateControl = btn(tr('시간표 등록'), 'template', '', 'primary');
-  const scheduleTools = btn(tr('AI 시간표 이미지 가져오기'), 'import', '', 'ai') +
-    (common ? '' : btn(tr('이번 주 수정 초기화'), 'reset-week'));
+  const scheduleTools = common ? '' : btn(tr('이번 주 수정 초기화'), 'reset-week');
   const weekLabel = (n) => locale === 'en' ? `Week ${n + 1}` : `${n + 1}주차`;
   return `<div class="schedule-layout"><section class="panel schedule-calendar">
     <div class="calendar-top">
@@ -136,9 +140,9 @@ function schedule() {
     </div>
     <div class="calendar-options">
       <select id="calendarMode" aria-label="${E(tr('일정 보기'))}"><option value="mine" ${common ? '' : 'selected'}>${tr('내 일정')}</option><option value="common" ${common ? 'selected' : ''}>${tr('팀 공통 가능 시간')}</option></select>
-      <div class="calendar-controls calendar-wide-tools">${scheduleTools}</div>
+      ${scheduleTools ? `<div class="calendar-controls calendar-wide-tools">${scheduleTools}</div>` : ''}
       <button type="button" class="calendar-mobile-tools" popovertarget="calendar-actions">${tr('시간표 작업')}</button>
-      <div class="action-popover" id="calendar-actions" popover>${templateControl}${scheduleTools}</div>
+      <div class="action-popover" id="calendar-actions" popover><div class="action-popover-body">${menuItem(tr('시간표 등록'), { act: 'template', icon: 'calendar' })}${common ? '' : dangerMenuItem(tr('이번 주 수정 초기화'), { act: 'reset-week', reset: true })}</div></div>
     </div>
     <div class="calendar-wrap" data-scroll-area="calendar"><div class="calendar" style="--calendar-hours: ${HOURS.length}"><div></div>
       ${DAYS.map((d, i) => `<div class="calhead"><b>${tr(d)}</b>${short(weekDate(week, i))}</div>`).join('')}
@@ -148,19 +152,6 @@ function schedule() {
   </section>${scheduleAside(week, meetings)}</div>`;
 }
 
-function templateGrid(slots) {
-  const selected = new Set(slots);
-  return `<div class="template-grid"><div></div>${DAYS.map((d) => `<div class="calhead">${tr(d)}</div>`).join('')}${HOURS.map((h) => `<div class="hour">${hour(h)}</div>` + DAYS.map((d, i) =>
-    '<div class="split-slot">' + [h, h + .5].map((start) => {
-      const label = `${tr(d)} ${hour(start)} · ${tr('가능')}`;
-      const value = `${i}|${start}`;
-      return `<label title="${E(label)}"><input type="checkbox" class="template-check" value="${value}" aria-label="${E(label)}" ${selected.has(value) ? 'checked' : ''}></label>`;
-    }).join('') + '</div>'
-  ).join('')).join('')
-    }</div>`;
-}
-const readTemplate = () =>
-  [...document.querySelectorAll('#modalBody .template-check:checked')].map((c) => c.value);
 function minutes(s) {
   if (!/^\d{1,2}:\d{2}$/.test(s)) return NaN;
   const [hour, minute] = s.split(':').map(Number);
@@ -178,8 +169,8 @@ async function recognizeTimetable(file) {
     Number.isInteger(ev.day) && ev.day >= 0 && ev.day < DAYS.length &&
     minutes(ev.start) < minutes(ev.end)
   );
-  if (!valid.length)
-    throw Error(tr('유효한 수업 시간을 찾지 못했습니다. 이미지 또는 수동 입력을 확인하세요.'));
+  if (!valid.length || valid.length !== result.events.length)
+    throw Error(tr('수업 시간을 확인할 수 없습니다. 더 선명한 시간표 이미지를 선택하세요.'));
   const slots = [];
   for (let d = 0; d < 7; d++) {
     for (let h = 8; h < 22; h += .5) {
@@ -191,62 +182,32 @@ async function recognizeTimetable(file) {
         slots.push(d + '|' + h);
     }
   }
-  const classes = valid
-    .map((ev) => `${tr(DAYS[ev.day])} ${ev.start}–${ev.end} ${ev.title}`)
-    .join('\n');
-  return { slots, classes, warning: result.warning, skipped: valid.length !== result.events.length };
+  return slots;
 }
 
-function templateDialog(importAI = false) {
-  let ready = !importAI;
+function templateDialog() {
   openModal(
-    tr(importAI ? 'AI 시간표 가져오기' : '내 시간표 등록하기'),
-    `<p class="muted">${tr(view.isSample ? '예시 시간표 변경은 이 프로젝트에만 적용됩니다.' : '시간표와 주별 수정은 같은 계정의 모든 프로젝트에 적용됩니다.')}</p>
-      ${importAI ? `<p class="muted">${tr('시간표 이미지는 Gemini로 전송됩니다. 개인정보를 가린 이미지로 테스트하세요.')}</p>
-        ${field(tr('시간표 이미지'), '<input id="scheduleImage" type="file" accept="image/png,image/jpeg,image/webp">')}
-        <button type="button" class="ai" id="analyzeImage">${tr('AI 분석')}</button>
-        <div id="imageResult" aria-live="polite"></div>` : ''}
-      <div class="row" style="margin:12px 0">
-        <button type="button" class="secondary small" id="allFree">${tr('전체 가능')}</button>
-        <button type="button" class="secondary small" id="noneFree">${tr('전체 해제')}</button>
-      </div><div id="templateGrid">${templateGrid(data.templates[view.actor] || [])}</div>`,
+    tr('내 시간표 등록하기'),
+    `<div class="timetable-upload">
+      ${field(tr('시간표 이미지'), '<input id="scheduleImage" type="file" accept="image/png,image/jpeg,image/webp" required>')}
+      <div role="status" id="scheduleStatus"></div>
+    </div>`,
     async () => {
-      if (!ready) throw Error(tr('이미지를 분석하거나 기본 시간표 편집에서 직접 설정하세요.'));
-      await action('template', { slots: readTemplate(), interval: 30 });
-      toast(tr('16주 기본 시간표를 저장했습니다.'));
+      const picker = $('#scheduleImage');
+      const status = $('#scheduleStatus');
+      picker.disabled = true;
+      status.textContent = tr('시간표 처리 중…');
+      try {
+        const slots = await recognizeTimetable(picker.files[0]);
+        await action('template', { slots, interval: 30 });
+        toast(tr('16주 기본 시간표를 저장했습니다.'));
+      } finally {
+        picker.disabled = false;
+        status.textContent = '';
+      }
     },
+    tr('시간표 등록'),
   );
-  $('#allFree').onclick = () =>
-    document.querySelectorAll('#modalBody .template-check').forEach((c) => (c.checked = true));
-  $('#noneFree').onclick = () =>
-    document.querySelectorAll('#modalBody .template-check').forEach((c) => (c.checked = false));
-  if (!importAI) return;
-  const image = $('#scheduleImage');
-  const save = $('#modalSubmit');
-  const result = $('#imageResult');
-  save.disabled = true;
-  image.onchange = () => {
-    ready = false;
-    save.disabled = true;
-    result.replaceChildren();
-    $('#templateGrid').innerHTML = templateGrid(data.templates[view.actor] || []);
-    $('#modalError').textContent = '';
-  };
-  $('#analyzeImage').onclick = (event) =>
-    aiButton(event.currentTarget, async (live) => {
-      const file = image.files[0];
-      ready = false;
-      save.disabled = true;
-      result.replaceChildren();
-      const { slots, classes, warning, skipped } = await recognizeTimetable(file);
-      if (!live() || image.files[0] !== file) return;
-      const notice = [warning, skipped && tr('일부 시간 형식 오류가 제외되었습니다.'),
-        tr('수업 외 시간은 가능으로 표시했습니다. 저장 전에 확인하세요.')].filter(Boolean).join(' ');
-      result.innerHTML = `<div class="notice"><p>${E(classes)}</p><small>${E(notice)}</small></div>`;
-      $('#templateGrid').innerHTML = templateGrid(slots);
-      ready = true;
-      save.disabled = false;
-    });
 }
 function meetingDialog(date, h) {
   const { week } = view;

@@ -34,4 +34,6 @@ function toast(s, error = false) {
 
 const heading = (title, action = '') => `<div class="panelhead"><h2>${title}</h2>${action}</div>`;
 
-export { $, E, opt, btn, blank, byId, toast, heading };
+const homeCardHeader = (title, action = '') => `<header class="home-card-header"><h2>${E(title)}</h2>${action}</header>`;
+
+export { $, E, opt, btn, blank, byId, toast, heading, homeCardHeader };

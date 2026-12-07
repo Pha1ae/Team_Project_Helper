@@ -8,6 +8,7 @@ export const view = {
   page: sessionStorage.getItem(projectStorageKey('page')) || 'home',
   week: 0,
   mode: 'mine',
+  scheduleWindow: '',
   filter: '전체',
   taskScope: 'all',
   search: '',

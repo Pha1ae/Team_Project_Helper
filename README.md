@@ -23,13 +23,30 @@ GEMINI_API_KEY=
 
 保存后在项目目录运行 `python server.py`。未配置 Tunnel 时，从 `http://127.0.0.1:8000` 访问；本地测试仍会真实发邮件。修改 `.env` 后需要重启服务器。
 
-## 2. 通过 Cloudflare Tunnel 提供 HTTPS 访问
+## 2. 通过本机 Tunnel 提供 HTTPS 访问
 
-在同一个 `.env` 取消以下两行的注释，并换成你的公开主机名，然后运行 `python server.py`：
+### ngrok
+
+运行 `ngrok http http://127.0.0.1:8000`，把 ngrok 显示的 HTTPS 地址填入项目根目录的 `.env`，再重启 `python server.py`：
+
+```dotenv
+TPH_PUBLIC_ORIGIN=https://你的实际-ngrok-域名
+TPH_TRUST_NGROK=1
+TPH_TRUST_CLOUDFLARE=0
+```
+
+- 保留公开域名作为 `Host`，不要使用 `--host-header=rewrite`。用同一个 HTTPS 地址访问，地址变更时需更新 `.env` 并重启服务。
+- 只在本机 ngrok agent 直接转发到回环源站、并由 ngrok 在 `X-Forwarded-For` 末尾追加真实客户端地址时启用信任。源站仅在连接来自回环地址时使用最后一个合法地址；最后一项缺失或非法时按连接地址限流，不会回退到前面可能由客户端提供的值。不要开放公网 `8000` 端口，也不要让其他本机代理或不受信任的本机应用直接转发到可信源站。
+- `TPH_TRUST_NGROK` 和 `TPH_TRUST_CLOUDFLARE` 不能同时开启，不用 Tunnel 时两项都关闭。若系统环境变量中已设置旧值，需一起修改；系统变量优先于 `.env`。
+
+### Cloudflare Tunnel
+
+在同一个 `.env` 设置以下配置，并换成你的公开主机名，然后运行 `python server.py`：
 
 ```dotenv
 TPH_PUBLIC_ORIGIN=https://projects.example.com
 TPH_TRUST_CLOUDFLARE=1
+TPH_TRUST_NGROK=0
 ```
 
 在 Cloudflare Tunnel 的公开主机名设置中，将服务指向 **`http://127.0.0.1:8000`**。源站收到的 `Host` 必须与公开地址一致；如果做过请求头覆盖，把 **HTTP Host Header** 设为 `projects.example.com`。如果你通过本地配置文件管理命名 Tunnel，可按下面合并对应 `ingress` 条目（保留原有的 tunnel ID 和凭据配置）：
@@ -46,7 +63,7 @@ ingress:
 - 浏览器使用 `https://projects.example.com`，不要混用 localhost、备用域名或 HTTP。应用会校验 `Host` 和写请求的 `Origin`。
 - 在 Cloudflare 开启 HTTPS 跳转；不要为此主机启用覆盖源站的页面/API 缓存规则。建议另外在 Cloudflare 对 `/api/auth/code` 和 `/api/auth/verify` 设置边缘限流或防滥用规则。
 - 只让本机的 `cloudflared` 连接源站，不要把 Python 的 `8000` 端口转发到公网或设成 `0.0.0.0`。开启 `TPH_TRUST_CLOUDFLARE` 后，仅对来自回环地址的连接使用有效的 `CF-Connecting-IP` 做限流；不会信任通用的 `X-Forwarded-For`。没有本机 Tunnel 时不要开启这项。
-- 上线前用两个独立浏览器会话验证真实 Gmail 收信和邀请流程，并确认未登录或未加入的邮箱打不开项目与附件。自动测试不会连接真实 Gmail 或 Cloudflare。
+- 上线前用两个独立浏览器会话验证真实 Gmail 收信和邀请流程，并确认未登录或未加入的邮箱打不开项目与附件。自动测试不会连接真实 Gmail 或 Tunnel。
 
 ## 3. 登录、邀请与绑定旧项目
 
@@ -93,11 +110,11 @@ python manage.py bind default 'teammate@example.com' --member '팀원 B'
 | AI 草稿与图片识别 | `backend/ai.py`、`backend/assistant_plan.py` |
 | 样式与韩英界面 | `web/style.css`、`web/styles/`、`web/js/en.js` |
 
-仍可导入 UTF-8 `.txt` 会议记录、预览并确认 AI 建议、用课表截图生成 30 分钟空闲格，以及按版本管理文件和链接。只有全员空闲且不重叠的时间可预订。使用 Gemini 时，请求中必要的项目数据或所选课表图片会发送给 Google；不要提交敏感内容。
+仍可导入 UTF-8 `.txt` 会议记录、预览并确认 AI 建议、用课表截图生成 30 分钟空闲格，以及按版本管理文件和链接。在日程页通过「시간표 등록 / Set timetable」上传图片可更新默认周课表；直接点击日历格只修改所选周。只有全员空闲且不重叠的时间可预订。使用 Gemini 时，请求中必要的项目数据或所选课表图片会发送给 Google；不要提交敏感内容。
 
-## 当前样式：矩形线框排查版
+## 当前样式：Material 3 Expressive
 
-`web/style.css` 当前使用 `web/styles/wireframe.css` 作为界面主题，并加载共享的弹出菜单样式：方框、普通按钮、简单文字和状态边框，保留页面、键盘焦点与交互。旧 Material 3 Expressive 样式未删除，原来的导入顺序保存在 `web/styles/material-expressive.css`。需要恢复时，把 `web/style.css` 中的 `./styles/wireframe.css` 导入改成 `./styles/material-expressive.css` 即可。
+登录、项目列表和工作区都只从 `web/style.css` 加载样式。该入口依次导入 `web/styles/layout.css`（页面布局、尺寸、断点和滚动规则）、`web/styles/action-popover.css`（菜单定位和行布局）以及 `web/styles/material-expressive.css`（主题色、圆角、阴影与交互状态）。旧版和临时诊断样式已移除，避免出现第二套布局规则。
 
 工作区固定在视口内，右侧面板分配标题栏以下的空间。日程的行高随面板变化，桌面和较宽的屏幕优先完整显示时间表；触屏小窗口保留可点击尺寸，必要时仅在日历或对应面板内滚动。
 

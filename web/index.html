@@ -53,8 +53,32 @@
             </button>
         </nav>
         <div class="sidefoot">
-            <div class="side-user"><span class="member-avatar" id="sideAvatar" aria-hidden="true"></span>
-                <div class="side-user-info"><strong id="sideMember"></strong><span id="apiStatus" data-i18n="서버 연결 중">서버 연결 중</span></div>
+            <button type="button" class="side-user" id="workspaceAccountToggle" popovertarget="workspaceAccount" hidden>
+                <span class="member-avatar" id="sideAvatar" aria-hidden="true"></span>
+                <span class="side-user-info"><strong id="sideMember"></strong><small id="sideMemberRole"></small></span>
+                <svg class="account-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 10 4-4 4 4"/></svg>
+            </button>
+            <div id="workspaceAccount" class="action-popover picker-account-panel" popover data-placement="above">
+                <div class="action-popover-body">
+                    <div class="account-menu-identity">
+                        <strong id="workspaceEmail"></strong>
+                        <small id="apiStatus" data-i18n="서버 연결 중">서버 연결 중</small>
+                    </div>
+                    <div id="accountLanguages" class="account-menu-section" role="group"></div>
+                    <div class="account-menu-section">
+                      <button type="button" id="logout" data-i18n="로그아웃">로그아웃</button>
+                      <button type="button" id="logoutForget" aria-labelledby="logoutForgetLabel" aria-describedby="logoutForgetHelp">
+                        <span class="menu-item-copy">
+                          <span id="logoutForgetLabel" data-i18n="이 기기에서 로그아웃">이 기기에서 로그아웃</span>
+                          <small id="logoutForgetHelp" data-i18n="이 브라우저에 저장된 로그인 기억을 지웁니다.">이 브라우저에 저장된 로그인 기억을 지웁니다.</small>
+                        </span>
+                      </button>
+                    </div>
+                    <div class="workspace-account-project" id="workspaceAccountProject" hidden>
+                        <small data-i18n="프로젝트 작업">프로젝트 작업</small>
+                    </div>
+                    <button type="button" id="inviteMember" hidden data-i18n="팀원 초대">팀원 초대</button>
+                </div>
             </div>
         </div>
     </aside>
@@ -64,19 +88,7 @@
                 <span class="project-status sample-badge" id="workspaceSample" hidden data-i18n="예시 프로젝트">예시 프로젝트</span>
                 <h1 id="heading">프로젝트 홈</h1>
             </div>
-            <div class="account">
-                <span id="sync" class="connection" data-state="connecting" role="status"><span class="connection-dot" aria-hidden="true"></span><span class="figma-visually-hidden" id="syncLabel" data-i18n="연결 중">연결 중</span></span>
-                <div class="active-member" id="activeMember" hidden>
-                    <span class="member-avatar" id="memberAvatar" aria-hidden="true"></span>
-                    <span id="currentMember"></span>
-                </div>
-                <select id="language" class="language-select" aria-label="Language">
-                    <option value="ko">한국어</option>
-                    <option value="en">English</option>
-                </select>
-                <button type="button" class="secondary invite-button" id="inviteMember" hidden
-                    data-i18n="팀원 초대">팀원 초대</button>
-            </div>
+            <span id="sync" class="connection" data-state="connecting" role="status"><span class="connection-dot" aria-hidden="true"></span><span class="figma-visually-hidden" id="syncLabel" data-i18n="연결 중">연결 중</span></span>
         </header>
         <div id="workspaceBody">
             <div id="content">
@@ -88,10 +100,16 @@
     <dialog id="modal" aria-labelledby="modalTitle">
         <form id="modalForm">
             <div class="modalhead">
-                <h2 id="modalTitle"></h2><button type="button" class="plain" id="closeModal" aria-label="닫기">×</button>
+                <h2 id="modalTitle"></h2>
+                <div class="modalhead-actions">
+                    <div id="modalHeaderActions" hidden></div>
+                    <button type="button" class="icon-button" id="closeModal" aria-label="닫기"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg></button>
+                </div>
             </div>
-            <div id="modalBody"></div>
-            <p class="error" id="modalError" role="alert"></p>
+            <div id="modalContent">
+                <div id="modalBody"></div>
+                <p class="error" id="modalError" role="alert"></p>
+            </div>
             <div class="modalfoot"><button type="button" class="secondary" id="cancelModal"
                     data-i18n="취소">취소</button><button class="primary" id="modalSubmit" type="submit"
                     data-i18n="저장">저장</button></div>

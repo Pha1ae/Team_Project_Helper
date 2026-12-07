@@ -1,5 +1,6 @@
 """HTTP routing, same-origin policy, and project authorization."""
 
+import ipaddress
 import json
 import mimetypes
 import re
@@ -112,7 +113,15 @@ class Handler(BaseHTTPRequestHandler):
         )})
 
     def client_ip(self):
-        return self.server.settings.client_ip(self.client_address[0], self.headers.get('CF-Connecting-IP'))
+        settings = self.server.settings
+        peer = self.client_address[0]
+        # Repeated list-valued header fields form one ordered list. Only the final
+        # field can contain its final value; never select an earlier field.
+        forwarded = []
+        if settings.trust_ngrok and ipaddress.ip_address(peer).is_loopback:
+            forwarded = self.headers.get_all('X-Forwarded-For', [])
+        return settings.client_ip(peer, self.headers.get('CF-Connecting-IP'),
+                                  forwarded[-1] if forwarded else None)
 
     def valid_host(self):
         host = self.headers.get_all('Host', [])
@@ -201,7 +210,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not access or operation not in (None, 'state'):
                     return self.missing()
                 if operation is None:
-                    result = {**access.info, 'actor': access.actor, 'isOwner': access.owner}
+                    result = {**access.info, 'actor': access.actor, 'isOwner': access.owner, 'email': user}
                 else:
                     result = snapshot(project_id, access.store.read(), self.accounts, sample=access.sample)
             return self.reply(200, result)

@@ -83,6 +83,7 @@ class AuthSettings:
     secure: bool
     trust_cloudflare: bool
     secret: bytes = field(repr=False)
+    trust_ngrok: bool = False
 
     @property
     def cookie_name(self):
@@ -106,16 +107,36 @@ class AuthSettings:
         host = f'[{url.hostname}]' if ':' in url.hostname else url.hostname
         if port is not None and port != default_port:
             host += f':{port}'
-        trust = os.environ.get('TPH_TRUST_CLOUDFLARE') == '1'
-        if trust and url.scheme != 'https':
+        trust_cloudflare = os.environ.get('TPH_TRUST_CLOUDFLARE') == '1'
+        trust_ngrok = os.environ.get('TPH_TRUST_NGROK') == '1'
+        if trust_cloudflare and trust_ngrok:
+            raise ValueError('Enable only one of TPH_TRUST_CLOUDFLARE and TPH_TRUST_NGROK.')
+        if trust_cloudflare and url.scheme != 'https':
             raise ValueError('TPH_TRUST_CLOUDFLARE requires an HTTPS TPH_PUBLIC_ORIGIN.')
+        if trust_ngrok and url.scheme != 'https':
+            raise ValueError('TPH_TRUST_NGROK requires an HTTPS TPH_PUBLIC_ORIGIN.')
         secret = os.environ.get('TPH_AUTH_SECRET', '')
         if not re.fullmatch(r'[0-9a-fA-F]{64}', secret):
             raise ValueError('Set TPH_AUTH_SECRET to 64 random hex digits (see README).')
-        return cls(f'{url.scheme}://{host}', host, url.scheme == 'https', trust, bytes.fromhex(secret))
+        return cls(f'{url.scheme}://{host}', host, url.scheme == 'https', trust_cloudflare,
+                   bytes.fromhex(secret), trust_ngrok=trust_ngrok)
 
-    def client_ip(self, peer, cloudflare_ip):
-        if self.trust_cloudflare and ipaddress.ip_address(peer).is_loopback and cloudflare_ip:
+    def client_ip(self, peer, cloudflare_ip, forwarded_for=None):
+        if not (self.trust_cloudflare or self.trust_ngrok) or not ipaddress.ip_address(peer).is_loopback:
+            return peer
+        if self.trust_ngrok:
+            # ngrok appends the connecting client address; the earlier chain is untrusted.
+            candidate = (forwarded_for or '').rpartition(',')[2].strip(' \t')
+            if '%' in candidate:  # IPv6 zone IDs are not client IPs and would split rate buckets.
+                return peer
+            try:
+                address = ipaddress.ip_address(candidate)
+            except ValueError:
+                return peer
+            if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+                address = address.ipv4_mapped
+            return str(address)
+        if cloudflare_ip:
             try:
                 return str(ipaddress.ip_address(cloudflare_ip))
             except ValueError:
